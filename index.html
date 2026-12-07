@@ -183,7 +183,7 @@ footer { padding: 16px; border-top: 1px solid #ffffff0d; }
         <summary>Source</summary>
         <div class="body">
           <div class="seg" id="srcSeg" role="group" aria-label="Source">
-            <button data-v="mic">Mic</button><button data-v="file">Track</button><button data-v="tone">Tone</button>
+            <button data-v="mic">Mic</button><button data-v="file">Track</button><button data-v="yt">YouTube</button><button data-v="tone">Tone</button>
           </div>
           <div id="fileBox" hidden>
             <button class="wide" id="fileBtn">Choose an audio file…</button>
@@ -193,6 +193,11 @@ footer { padding: 16px; border-top: 1px solid #ffffff0d; }
               <input type="range" id="seek" min="0" max="1000" value="0" aria-label="Position">
             </div>
             <div id="fname" style="margin-top:8px"></div>
+          </div>
+          <div class="row" id="ytBox" hidden>
+            <input class="field" id="ytUrl" type="url" placeholder="Paste a YouTube link" aria-label="YouTube link">
+            <div id="ytFrame" hidden style="margin-top:12px;aspect-ratio:16/9;border-radius:12px;overflow:hidden;box-shadow:var(--incasso-ombra)"></div>
+            <div class="desc" style="margin-top:8px">YouTube doesn't let a page hear its sound, so Vybra listens through the microphone: play it on the speakers, not in headphones.</div>
           </div>
           <div class="row" id="micBox" hidden>
             <label class="chk"><input type="checkbox" id="transcribe">Transcribe speech into the title</label>
@@ -640,20 +645,21 @@ function stopSources() {
   if (micStream) { micStream.getTracks().forEach(t => t.stop()); micStream.disconnect?.(); micStream = null; }
   if (osc) { osc.stop(); osc.disconnect(); osc = null; }
   if (audio) audio.pause();
+  $('ytFrame').replaceChildren(); $('ytFrame').hidden = true; // leaving YouTube stops the video
 }
 async function setSource(v) {
   ensureCtx(); await ac.resume(); stopSources();
   S.src = v; startedAt = ac.currentTime; segSync();
   pk = lvl = amp = 0; floor = .001; // a new source starts with fresh gain, not the memory of the last one
-  $('fileBox').hidden = v !== 'file'; $('toneBox').hidden = v !== 'tone'; $('micBox').hidden = v !== 'mic';
+  $('fileBox').hidden = v !== 'file'; $('toneBox').hidden = v !== 'tone'; $('micBox').hidden = v !== 'mic'; $('ytBox').hidden = v !== 'yt';
   say('');
   try {
-    if (v === 'mic') {
+    if (v === 'mic' || v === 'yt') {
       const st = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
       const node = ac.createMediaStreamSource(st); node.connect(analyser); // not to speakers: no feedback
       micStream = { getTracks: () => st.getTracks(), disconnect: () => node.disconnect() };
-      if (!S.title) $('title').placeholder = 'The words you said';
-      if (S.transcribe) startRec();
+      if (v === 'yt') { if (S.yt) playYT(S.yt); else $('ytUrl').focus(); }
+      else { if (!S.title) $('title').placeholder = 'The words you said'; if (S.transcribe) startRec(); }
     } else if (v === 'tone') {
       osc = ac.createOscillator(); osc.frequency.value = toneHz();
       const g = ac.createGain(); g.gain.value = .12; osc.connect(g); g.connect(analyser); g.connect(ac.destination); osc.start();
@@ -662,6 +668,19 @@ async function setSource(v) {
   } catch (e) { pill('ERR', 'err'); say(e.name === 'NotAllowedError' ? 'Microphone access denied: allow it in the browser settings.' : 'Audio error: ' + e.message, true); }
   $('hint').hidden = true;
 }
+// a YouTube link: watch?v=, youtu.be/, shorts/, embed/ or live/
+const ytId = u => (u.match(/(?:youtu\.be\/|[?&]v=|\/(?:shorts|embed|live)\/)([\w-]{11})/) || [])[1];
+function playYT(url) {
+  const id = ytId(url); if (!id) return say('This is not a YouTube link.', true);
+  S.yt = url; save();
+  const f = document.createElement('iframe');
+  f.src = `https://www.youtube-nocookie.com/embed/${id}?autoplay=1&playsinline=1`; f.allow = 'autoplay; encrypted-media; fullscreen'; f.title = 'YouTube player';
+  f.style.cssText = 'width:100%;height:100%;border:0;display:block';
+  $('ytFrame').replaceChildren(f); $('ytFrame').hidden = false;
+  ytTitle = ''; fetch(`https://www.youtube.com/oembed?format=json&url=${encodeURIComponent('https://www.youtube.com/watch?v=' + id)}`)
+    .then(r => r.json()).then(j => { ytTitle = (j.title || '').replace(/\s*[([][^)\]]*[)\]]/g, '').trim(); /* drop (Official Video), [4K]… */ $('title').placeholder = ytTitle || 'Track name or spoken phrase'; }).catch(() => { });
+}
+let ytTitle = '';
 function loadFile(f) {
   if (!f || !f.type.startsWith('audio')) return say('This is not an audio file.', true);
   ensureCtx();
@@ -799,7 +818,7 @@ function frame() {
 
 /* ---------------- poster */
 // typed or spoken title, else the track's name, else the note that drew the figure (the field's placeholder is only a hint)
-const posterTitle = () => (S.title.trim() || (S.src === 'file' && S.fileName) || (note >= 0 ? 'Note ' + noteName() : 'Untitled'));
+const posterTitle = () => (S.title.trim() || (S.src === 'file' && S.fileName) || (S.src === 'yt' && ytTitle) || (note >= 0 ? 'Note ' + noteName() : 'Untitled'));
 const dur = () => { const t = S.src === 'file' && audio ? audio.currentTime : ac ? ac.currentTime - startedAt : 0; return `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`; };
 // Poster presets on a Müller-Brockmann modular grid. Every element sits on a block of fields: [kind, col, row, cols, rows, flags]
 // flags: b = stands on the block's bottom line, r = aligned right, v = runs upwards along the block. img: [col, row, cols, rows, bleed edges 'tlrb'] or 'full'.
@@ -927,6 +946,8 @@ for (const k of Object.keys(outs)) {
     if (k === 'tone' && osc) osc.frequency.setTargetAtTime(toneHz(), ac.currentTime, .05);
   });
 }
+$('ytUrl').value = S.yt || '';
+$('ytUrl').onchange = e => { if (S.src === 'yt') playYT(e.target.value.trim()); else { S.yt = e.target.value.trim(); setSource('yt'); } };
 $('srcSeg').onclick = e => { const v = e.target.dataset?.v; if (v) setSource(v); };
 $('shapeSeg').onclick = e => { const v = e.target.dataset?.v; if (!v || v === S.shape) return; S.shape = v; W = new Float32Array(modes().length); curMode = ''; scatter(); segSync(); save(); };
 $('matSeg').onclick = e => { const v = e.target.dataset?.v; if (!v) return; Object.assign(S, { mat: v, plate: MAT[v].plate, grain: MAT[v].grain }); $('cPlate').value = S.plate; $('cGrain').value = S.grain; segSync(); mapSync(); dirty = true; save(); };
