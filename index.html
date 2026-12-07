@@ -1,0 +1,1017 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Vybra</title>
+<style>
+/* Vybra — design system Groove / x-raw ("metallo liquido"): lamiere spazzolate, controlli in rilievo, campi incassati, pillola cromata. */
+@font-face { font-family: "Familjen Grotesk"; src: url(fonts/FamiljenGrotesk-Variable.ttf) format("truetype"); font-weight: 400 700; font-display: block; }
+:root {
+  --c-bg: #060607; --c-track: #2b2b30; --c-muted: #74747c; --c-sec: #a6a6ae; --c-primary: #e8e8eb;
+  --ease-out: cubic-bezier(.22, 1, .36, 1);
+  --lift: 0 24px 50px -30px #000000e6, 0 2px 8px #00000080;
+  --chrome: linear-gradient(180deg, #fff 0%, #d5d8dc 34%, #7c8189 50%, #5d6168 53%, #b4b8be 72%, #f1f2f3 100%);
+  --rilievo: linear-gradient(180deg, #3a3b40 0%, #26272b 48%, #1c1d20 100%);
+  --rilievo-su: linear-gradient(180deg, #45464c 0%, #2c2d31 48%, #202124 100%);
+  --rilievo-ombra: inset 0 1px 0 #ffffff24, inset 0 -1px 0 #0006, 0 0 0 1px #070708, 0 2px 4px #0000008c;
+  --incasso: linear-gradient(180deg, #0a0a0c, #121215);
+  --incasso-ombra: inset 0 2px 4px #000000d9, inset 0 0 0 1px #0009, 0 1px 0 #ffffff0f;
+  --spazzola: repeating-linear-gradient(0deg, #ffffff03 0 1px, transparent 1px 3px);
+  --h: 32px;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; margin: 0; }
+html, body { height: 100%; overflow: hidden; }
+body { background: var(--c-bg); color: var(--c-primary); font: 13px/1.45 "Familjen Grotesk", -apple-system, Helvetica, Arial, sans-serif;
+  -webkit-font-smoothing: antialiased; font-variant-numeric: tabular-nums; user-select: none; }
+:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+::-webkit-scrollbar { width: 6px; } ::-webkit-scrollbar-thumb { background: transparent; border-radius: 3px; } :hover::-webkit-scrollbar-thumb { background: var(--c-track); }
+
+#app { height: 100%; display: grid; grid-template-columns: minmax(0, 1fr) 360px; grid-template-rows: minmax(0, 1fr); }
+@media (max-width: 860px) { html, body { overflow: auto; } #app { grid-template-columns: 1fr; grid-template-rows: auto auto; height: auto; } }
+
+/* ---------- stage */
+main { display: grid; grid-template-columns: 88px minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); gap: 16px 24px; padding: 16px 24px 20px; min-height: 0; }
+header { display: flex; align-items: center; gap: 12px; grid-column: 1 / -1; }
+#viewSeg { margin-left: auto; width: 180px; }
+#stage { grid-column: 2; grid-row: 2; }
+#pview { width: 100cqw; height: 100cqh; object-fit: contain; display: block; filter: drop-shadow(0 24px 40px #000a); }
+#pview[hidden] { display: none; }
+@media (max-width: 860px) { main { grid-template-columns: 1fr; } #stage { grid-column: 1; } .readout { grid-row: 3; flex-direction: row !important; justify-content: center !important; } #pview { width: 100%; height: auto; } }
+.logo { width: 40px; height: 40px; flex: none; border-radius: 12px; display: grid; place-items: center; color: #0a0a0b;
+  background: var(--chrome); box-shadow: inset 0 0 0 1px #ffffff8c, 0 8px 18px -8px #000; }
+h1 { font: 600 20px/1 "Familjen Grotesk", sans-serif; letter-spacing: -.03em; color: #fff; display: flex; align-items: center; gap: 8px; }
+.sub { color: var(--c-muted); font-size: 12px; margin-top: 4px; }
+#pill { font: 500 11px/1 "Familjen Grotesk", sans-serif; letter-spacing: .1em; color: var(--c-sec); padding: 5px 8px 4px 18px; border-radius: 99px;
+  position: relative; background: var(--incasso); box-shadow: var(--incasso-ombra); }
+#pill::before { content: ""; position: absolute; left: 7px; top: 50%; width: 6px; height: 6px; margin-top: -3px; border-radius: 50%; background: var(--c-muted); }
+#pill.live { color: #fff; } #pill.live::before { background: #fff; box-shadow: 0 0 6px #ffffffb3; }
+#pill.err { color: #ff9e7a; } #pill.err::before { background: #ff9e7a; }
+
+#stage { display: grid; place-items: center; min-height: 0; container-type: size; }
+@media (max-width: 860px) { #stage { container-type: normal; } }
+#frame { width: min(100cqw, 100cqh); aspect-ratio: 1; padding: 14px; border-radius: 28px; position: relative;
+  background: var(--spazzola), var(--rilievo); box-shadow: var(--rilievo-ombra), var(--lift); transition: border-radius .3s var(--ease-out); }
+@media (max-width: 860px) { #frame { width: 100%; } }
+#frame.round { border-radius: 50%; }
+#frame.drag { box-shadow: var(--rilievo-ombra), 0 0 0 2px #fff, var(--lift); }
+#plate { width: 100%; height: 100%; display: block; border-radius: 16px; background: var(--incasso); box-shadow: var(--incasso-ombra); }
+#frame.round #plate { border-radius: 50%; }
+#hint { position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none; color: var(--c-sec); font-size: 13px; text-align: center; }
+#hint[hidden] { display: none; }
+
+.readout { grid-column: 1; grid-row: 2; display: flex; flex-direction: column; gap: 20px; align-items: flex-start; justify-content: center; color: var(--c-sec); font-size: 11px; letter-spacing: .1em; }
+.readout > span { display: flex; flex-direction: column; gap: 4px; }
+.readout b { color: #fff; font-weight: 500; letter-spacing: 0; font-size: 15px; }
+.meter { width: 80px; height: 8px; border-radius: 4px; background: var(--incasso); box-shadow: var(--incasso-ombra); overflow: hidden; display: block; }
+.meter i { display: block; height: 100%; width: 100%; transform: scaleX(0); transform-origin: left; background: linear-gradient(90deg, #8a8d93, #fff); }
+
+/* ---------- panel: lamiere spazzolate */
+#panel { display: grid; grid-template-rows: minmax(0, 1fr) auto; min-height: 0; border-left: 1px solid #ffffff0d; }
+aside { overflow-y: auto; padding: 16px; display: flex; flex-direction: column; gap: 16px; counter-reset: sezione; }
+details.card { flex: none; border-radius: 18px; background: var(--spazzola), linear-gradient(180deg, #1c1d20 0%, #141416 120px);
+  box-shadow: inset 0 1px 0 #ffffff17, 0 0 0 1px #050506, var(--lift); counter-increment: sezione; }
+details.card > summary { list-style: none; cursor: pointer; min-height: 56px; padding: 16px 20px; display: flex; align-items: center; gap: 10px;
+  font: 600 17px/1.15 "Familjen Grotesk", sans-serif; letter-spacing: -.02em; color: #fff; }
+details.card > summary::-webkit-details-marker { display: none; }
+details.card > summary::before { content: counter(sezione, decimal-leading-zero); font: 500 11px/1 "Familjen Grotesk", sans-serif; letter-spacing: .1em; color: var(--c-muted); }
+details.card > summary::after { content: "›"; margin-left: auto; color: var(--c-muted); transform: rotate(90deg); transition: transform .15s var(--ease-out); font-size: 16px; line-height: 1; }
+details.card[open] > summary::after { transform: rotate(-90deg); }
+.body { padding: 0 20px 20px; display: grid; gap: 16px; }
+.row .lbl { display: flex; justify-content: space-between; align-items: center; gap: 8px; min-height: 16px; margin-bottom: 8px; }
+.row .lbl span { font-size: 12px; color: var(--c-sec); }
+.row .lbl output { font-size: 12px; color: var(--c-primary); }
+[hidden] { display: none !important; }
+
+/* segmented: canale incassato, voce attiva in rilievo */
+.seg { display: flex; gap: 4px; padding: 3px; border-radius: 12px; background: var(--incasso); box-shadow: var(--incasso-ombra); }
+.seg button { flex: 1; height: 30px; border-radius: 9px; background: none; box-shadow: none; color: var(--c-muted); font-size: 12px; }
+.seg button:hover:not(.on) { background: none; color: var(--c-primary); }
+.seg button.on { background: var(--rilievo-su); box-shadow: var(--rilievo-ombra); color: #fff; }
+
+label.chk { min-height: 24px; display: flex; gap: 10px; align-items: center; color: var(--c-sec); cursor: pointer; font-size: 13px; }
+label.chk input { appearance: none; -webkit-appearance: none; position: relative; flex: none; width: 34px; height: 18px; margin: 0; border-radius: 9px; cursor: pointer;
+  background: var(--incasso); box-shadow: var(--incasso-ombra); }
+label.chk input::after { content: ""; position: absolute; top: 2px; left: 2px; width: 14px; height: 14px; border-radius: 50%;
+  background: var(--rilievo-su); box-shadow: var(--rilievo-ombra); transition: left .18s var(--ease-out), background .18s; }
+label.chk input:checked { background: linear-gradient(#2c2c30, #3c3d42); box-shadow: var(--incasso-ombra), inset 0 0 8px #ffffff2e; }
+label.chk input:checked::after { left: 18px; background: linear-gradient(#fff, #c9cbcf); }
+label.chk:has(input:checked) { color: #fff; }
+
+input[type=range] { -webkit-appearance: none; appearance: none; display: block; width: 100%; height: 24px; margin: 0; border-radius: 9px; cursor: ew-resize;
+  box-shadow: var(--incasso-ombra);
+  background: linear-gradient(180deg, #ffffff1a, #ffffff0a) 0 0 / var(--p, 50%) 100% no-repeat, repeating-linear-gradient(90deg, transparent 0 9px, #ffffff0f 9px 10px), var(--incasso); }
+input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 12px; height: 18px; border-radius: 6px; cursor: ew-resize;
+  background: linear-gradient(90deg, transparent 5px, #00000080 5px 6px, #ffffff2e 6px 7px, transparent 7px), var(--rilievo-su); box-shadow: var(--rilievo-ombra); }
+input[type=range]::-moz-range-thumb { width: 12px; height: 18px; border: 0; border-radius: 6px; background: var(--rilievo-su); box-shadow: var(--rilievo-ombra); }
+input[type=range]:active::-webkit-slider-thumb { transform: scale(1.12); }
+
+input.field, select { width: 100%; height: var(--h); padding: 0 12px; font: inherit; color: var(--c-primary); border: 0; border-radius: 9px;
+  background: var(--incasso); box-shadow: var(--incasso-ombra); }
+input.field:focus { outline: none; box-shadow: var(--incasso-ombra), 0 0 0 1px #ffffff40; }
+input.field::placeholder { color: var(--c-muted); }
+select { -webkit-appearance: none; appearance: none; padding-right: 32px; cursor: pointer;
+  background-image: linear-gradient(45deg, transparent 50%, var(--c-sec) 50%), linear-gradient(135deg, var(--c-sec) 50%, transparent 50%), var(--rilievo);
+  background-position: calc(100% - 17px) 14px, calc(100% - 12px) 14px, 0 0; background-size: 5px 5px, 5px 5px, 100% 100%; background-repeat: no-repeat; box-shadow: var(--rilievo-ombra); }
+
+.maps { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.maps button { height: 30px; border-radius: 9px; box-shadow: inset 0 0 0 1px #ffffff1f, 0 2px 4px #0000008c; }
+.maps button:hover:not(:disabled) { filter: brightness(1.15); }
+.maps button.on { box-shadow: 0 0 0 2px var(--c-bg), 0 0 0 4px #fff; }
+.colors { display: flex; align-items: center; justify-content: space-between; gap: 8px; color: var(--c-sec); font-size: 12px; }
+.colors span { display: flex; align-items: center; gap: 8px; }
+input[type=color] { -webkit-appearance: none; appearance: none; flex: none; width: 26px; height: 26px; padding: 0; border: 0; border-radius: 50%; background: none; cursor: pointer; }
+input[type=color]::-webkit-color-swatch-wrapper { padding: 0; }
+input[type=color]::-webkit-color-swatch { border: 0; border-radius: 50%; box-shadow: inset 0 0 0 1px #ffffff26, inset 0 1px 0 #ffffff59; }
+
+button { font: inherit; border: 0; cursor: pointer; color: #d8d8dc; background: var(--rilievo); box-shadow: var(--rilievo-ombra); }
+button:hover:not(:disabled) { background: var(--rilievo-su); color: #fff; }
+button.wide { height: var(--h); border-radius: 99px; padding: 0 16px; }
+.player { display: flex; align-items: center; gap: 10px; }
+.player button { width: 32px; height: 32px; flex: none; border-radius: 99px; display: grid; place-items: center; padding: 0; }
+.player input { flex: 1; }
+#fname { font-size: 12px; color: var(--c-sec); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+footer { padding: 16px; border-top: 1px solid #ffffff0d; }
+.bar { display: flex; gap: 8px; align-items: center; }
+#reset { height: 48px; flex: none; border-radius: 99px; display: flex; align-items: center; gap: 8px; padding: 0 18px 0 16px; font-weight: 500; }
+#recBtn { height: 48px; flex: none; border-radius: 99px; display: flex; align-items: center; gap: 8px; padding: 0 16px; font-weight: 500; white-space: nowrap; }
+#recBtn::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: #ff5a4a; }
+#recBtn.on { color: #fff; } #recBtn.on::before { animation: blink 1s steps(2) infinite; }
+@keyframes blink { 50% { opacity: .2; } }
+#poster { flex: 1; height: 48px; padding: 0 20px; border: 3px solid transparent; border-radius: 999px; white-space: nowrap;
+  color: #2b2d30; font-weight: 600; font-size: 15px; letter-spacing: -.01em; text-shadow: 0 1px 0 #ffffffb3;
+  background: linear-gradient(180deg, #f7f8f9 0%, #e3e5e8 38%, #c5c8cc 70%, #b3b7bc 100%) padding-box, linear-gradient(180deg, #ffffff 0%, #9a9ea4 46%, #6f7379 54%, #e6e8ea 100%) border-box;
+  box-shadow: inset 0 1px 1px #ffffff, inset 0 -3px 6px #00000026, inset 0 0 12px #ffffff80, 0 1px 0 #ffffff1f, 0 12px 24px -10px #000000d9, 0 22px 40px -22px #000000;
+  transition: box-shadow .14s ease, filter .14s ease; }
+#poster:hover:not(:disabled) { color: #1a1b1d; filter: brightness(1.04);
+  background: linear-gradient(180deg, #f7f8f9 0%, #e3e5e8 38%, #c5c8cc 70%, #b3b7bc 100%) padding-box, linear-gradient(180deg, #ffffff 0%, #9a9ea4 46%, #6f7379 54%, #e6e8ea 100%) border-box; }
+#poster:active:not(:disabled) { box-shadow: inset 0 2px 5px #00000040, inset 0 -1px 2px #ffffff99, inset 0 0 10px #ffffff4d, 0 1px 0 #ffffff1f, 0 4px 10px -6px #000000d9; }
+#poster:disabled { opacity: .35; filter: grayscale(1); cursor: default; }
+.desc { margin-top: 8px; color: var(--c-sec); font-size: 12px; } .desc:empty { display: none; }
+#msg { margin-top: 8px; color: var(--c-sec); font-size: 11px; } #msg:empty { display: none; } #msg.err { color: #ff9e7a; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style></head>
+<body>
+<div id="app">
+  <main>
+    <header>
+      <div class="logo" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M2 12c2.5-6 4.5-6 7 0s4.5 6 7 0 4.5-6 6 0"/></svg></div>
+      <div>
+        <h1>Vybra <span id="pill">READY</span></h1>
+        <div class="sub">Sound shakes the plate; the sand comes to rest where the plate stands still.</div>
+      </div>
+      <div class="seg" id="viewSeg" role="group" aria-label="View"><button data-v="plate" class="on">Plate</button><button data-v="poster">Poster</button></div>
+    </header>
+    <div id="stage">
+      <div id="frame">
+        <canvas id="plate" width="1024" height="1024" aria-label="Vibrating plate"></canvas>
+        <div id="hint">Pick a source in the panel<br>or drop a track here</div>
+      </div>
+      <canvas id="pview" hidden aria-label="Live poster preview"></canvas>
+    </div>
+    <div class="readout" aria-live="off">
+      <span>NOTE<b id="rNote">—</b></span>
+      <span>FREQ<b id="rHz">—</b></span>
+      <span>MODE<b id="rMode">—</b></span>
+      <span>TIMBRE<b id="rTim">—</b></span>
+      <span>LEVEL<span class="meter"><i id="rLvl"></i></span></span>
+    </div>
+  </main>
+
+  <div id="panel">
+    <aside>
+      <details class="card" open>
+        <summary>Source</summary>
+        <div class="body">
+          <div class="seg" id="srcSeg" role="group" aria-label="Source">
+            <button data-v="mic">Mic</button><button data-v="file">Track</button><button data-v="tone">Tone</button>
+          </div>
+          <div id="fileBox" hidden>
+            <button class="wide" id="fileBtn">Choose an audio file…</button>
+            <input type="file" id="file" accept="audio/*" hidden>
+            <div class="player" id="player" hidden style="margin-top:12px">
+              <button id="play" aria-label="Play / Pause">▶</button>
+              <input type="range" id="seek" min="0" max="1000" value="0" aria-label="Position">
+            </div>
+            <div id="fname" style="margin-top:8px"></div>
+          </div>
+          <div class="row" id="micBox" hidden>
+            <label class="chk"><input type="checkbox" id="transcribe">Transcribe speech into the title</label>
+            <div id="heard" class="desc"></div>
+          </div>
+          <div class="row" id="toneBox" hidden>
+            <div class="lbl"><span>Frequency</span><output id="toneV"></output></div>
+            <input type="range" id="tone" min="0" max="1000">
+          </div>
+          <div class="row">
+            <div class="lbl"><span>Sensitivity</span><output id="sensV"></output></div>
+            <input type="range" id="sens" min="1" max="100">
+          </div>
+        </div>
+      </details>
+
+      <details class="card" open>
+        <summary>Plate</summary>
+        <div class="body">
+          <div class="seg" id="shapeSeg" role="group" aria-label="Shape">
+            <button data-v="square">Square</button><button data-v="circle">Round</button>
+          </div>
+          <div class="row">
+            <div class="lbl"><span>Complexity</span><output id="cxV"></output></div>
+            <input type="range" id="cx" min="10" max="100">
+          </div>
+          <div class="row">
+            <div class="lbl"><span>Pattern inertia</span><output id="inerV"></output></div>
+            <input type="range" id="iner" min="0" max="98">
+          </div>
+          <label class="chk"><input type="checkbox" id="freeze">Freeze the pattern</label>
+        </div>
+      </details>
+
+      <details class="card" open>
+        <summary>Material</summary>
+        <div class="body">
+          <div class="seg" id="matSeg" role="group" aria-label="Material">
+            <button data-v="sabbia">Sand</button><button data-v="sale">Salt</button><button data-v="ferro">Iron</button>
+          </div>
+          <div class="colors" id="colorsRow">
+            <span><input type="color" id="cPlate" aria-label="Plate colour">Plate</span>
+            <span>Grains<input type="color" id="cGrain" aria-label="Grain colour"></span>
+          </div>
+          <div class="row">
+            <div class="lbl"><span>Grain count</span><output id="countV"></output></div>
+            <input type="range" id="count" min="50" max="1000" step="10">
+          </div>
+        </div>
+      </details>
+
+      <details class="card" open>
+        <summary>Poster style</summary>
+        <div class="body">
+          <div class="desc">Shapes the poster, its live preview and the video. The plate always shows the real sand.</div>
+          <div class="row">
+            <div class="lbl"><span>Colour map</span><output id="mapV"></output></div>
+            <div class="maps" id="mapSeg" role="group" aria-label="Colour map"></div>
+          </div>
+          <div class="row">
+            <div class="lbl"><span>Glow</span><output id="softV"></output></div>
+            <input type="range" id="soft" min="0" max="100">
+          </div>
+          <div class="row">
+            <div class="lbl"><span>Grain</span><output id="noiseV"></output></div>
+            <input type="range" id="noise" min="0" max="100">
+          </div>
+          <div class="row">
+            <div class="lbl"><span>Zoom</span><output id="zoomV"></output></div>
+            <input type="range" id="zoom" min="100" max="300" step="5">
+          </div>
+          <div class="row">
+            <div class="lbl"><span>Flow</span><output id="flowV"></output></div>
+            <input type="range" id="flow" min="0" max="100">
+          </div>
+          <div class="row">
+            <div class="lbl"><span>Smear</span><output id="smearV"></output></div>
+            <input type="range" id="smear" min="0" max="100">
+          </div>
+        </div>
+      </details>
+
+      <details class="card" open>
+        <summary>Poster</summary>
+        <div class="body">
+          <div class="row"><div class="lbl"><span>Title</span></div><input class="field" id="title" placeholder="Track name or spoken phrase"></div>
+          <div class="row"><div class="lbl"><span>Subtitle</span></div><input class="field" id="subt" placeholder="Artist, place, dedication…"></div>
+          <div class="row"><div class="lbl"><span>Format</span></div>
+            <select id="fmt"><option value="a">Portrait · A3 (2480×3508)</option><option value="ig">Instagram · 4:5 (2160×2700)</option><option value="story">Story / Reels · 9:16 (2160×3840)</option><option value="sq">Square (2400×2400)</option><option value="wide">Landscape · 16:9 (3840×2160)</option></select></div>
+          <div class="row"><div class="lbl"><span>Preset</span></div><select id="preset"></select></div>
+        </div>
+      </details>
+    </aside>
+    <footer>
+      <div class="bar">
+        <button id="reset" title="Scatter the sand and clear the figure (R key)"><svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><circle cx="5" cy="6" r="1.6"/><circle cx="12" cy="4" r="1.6"/><circle cx="19" cy="7" r="1.6"/><circle cx="8" cy="12" r="1.6"/><circle cx="16" cy="13" r="1.6"/><circle cx="4" cy="18" r="1.6"/><circle cx="12" cy="19" r="1.6"/><circle cx="20" cy="19" r="1.6"/></svg>Reset</button>
+        <button id="recBtn" title="Record the live poster with its sound">Record</button>
+        <button id="poster">Make poster</button>
+      </div>
+      <div id="msg"></div>
+    </footer>
+  </div>
+</div>
+
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+
+/* ---------------- settings, persisted like x-raw */
+const MAT = {
+  sabbia: { plate: '#16161a', grain: '#e2cb9f', mob: 1.0, stick: .035, name: 'Sand' },
+  sale:   { plate: '#0a0a0c', grain: '#f5f5f2', mob: .8,  stick: .05,  name: 'Salt' },
+  ferro:  { plate: '#e7e5e0', grain: '#18181a', mob: .65, stick: .06,  name: 'Iron filings' },
+};
+const S = Object.assign({ src: '', shape: 'square', cx: 45, iner: 60, mat: 'sabbia', plate: MAT.sabbia.plate, grain: MAT.sabbia.grain,
+  count: 300, sens: 50, map: 'originale', soft: 0, noise: 12, zoom: 100, flow: 0, smear: 0, tone: 420, title: '', subt: '', fmt: 'a', preset: 0 }, (() => { try { return JSON.parse(localStorage.getItem('vybra1') || '{}'); } catch { return {}; } })());
+S.src = ''; // audio never starts by itself
+const save = () => { try { localStorage.setItem('vybra1', JSON.stringify(S)); } catch { } }; // storage may be missing (sandboxed frames)
+// a link click downloads in a normal tab; inside a sandboxed host frame the file goes through the host's downloads API
+const saveFile = async (blob, name) => {
+  const dl = window.claude ? await window.claude.use('downloads') : null;
+  if (dl) return dl.save({ filename: name, data: blob });
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+};
+
+/* ---------------- vibration modes */
+const G = 512, G1 = G - 1;
+// square plate: classic Chladni superposition cos(nπx)cos(mπy) ± cos(mπx)cos(nπy), ordered by eigenfrequency ~ n²+m²
+// each mode keeps q, its eigenfrequency relative to the others: a note excites the modes whose resonance is closest
+const SQ = [];
+for (let n = 1; n <= 16; n++) for (let m = n + 1; m <= 16; m++) SQ.push([n, m, n * n + m * m]);
+SQ.sort((a, b) => a[2] - b[2]);
+// circular plate: n nodal diameters, m nodal circles; f ∝ (Bessel zero)² ≈ (m + n/2)²
+const CI = [];
+for (let n = 0; n <= 9; n++) for (let m = 1; m <= 9; m++) CI.push([n, m, (m + n / 2) ** 2]);
+CI.sort((a, b) => a[2] - b[2]);
+const COS = [];
+for (let n = 0; n <= 16; n++) { const a = COS[n] = new Float32Array(G); for (let i = 0; i < G; i++) a[i] = Math.cos(n * Math.PI * i / G1); }
+const TH = new Float32Array(G * G), RR = new Float32Array(G * G);
+for (let j = 0; j < G; j++) for (let i = 0; i < G; i++) { const x = i / G1 * 2 - 1, y = j / G1 * 2 - 1; TH[j * G + i] = Math.atan2(y, x); RR[j * G + i] = Math.hypot(x, y); }
+const memo = {};
+const tab = (key, f) => memo[key] || (memo[key] = (() => { const t = new Float32Array(G * G); for (let c = 0; c < G * G; c++) t[c] = f(c); return t; })());
+const angC = n => tab('c' + n, c => Math.cos(n * TH[c])), angS = n => tab('s' + n, c => Math.sin(n * TH[c]));
+// n=0 → antinode in the centre, n>0 → node in the centre; m interior nodal circles either way
+const rad = (n, m) => tab('r' + (n ? 1 : 0) + m, c => n ? Math.sin((m + .5) * Math.PI * RR[c]) : Math.cos(m * Math.PI * RR[c]));
+const modes = () => S.shape === 'circle' ? CI : SQ;
+
+const U = new Float32Array(G * G), A = new Float32Array(G * G); // A = |U|: grains slide down it towards the nodal lines
+let KE = 10; // effective wave number of the current figure: sets grain speed so simple and dense figures form equally fast
+let W = new Float32Array(SQ.length); // smoothed weight per mode
+let builtW = null, builtShape = '', builtMix = 0;
+let mix = 0, flat = 0, kick = 0; // timbre (brightness 0–1), noisiness 0–1, attack 0–1
+function buildField() {
+  // a steady sound converges to the same weights: reuse the field instead of recomputing it
+  if (builtW && builtShape === S.shape && Math.abs(mix - builtMix) < .01 && builtW.length === W.length && W.every((w, k) => Math.abs(w - builtW[k]) < .002)) return;
+  builtW = W.slice(); builtShape = S.shape; builtMix = mix;
+  U.fill(0);
+  const list = modes(), act = [];
+  for (let k = 0; k < list.length; k++) if (W[k] >= .01) act.push(k);
+  act.sort((a, b) => W[b] - W[a]); act.length = Math.min(act.length, 6); // weaker modes don't change the figure, only cost time
+  for (const k of act) {
+    const w = W[k], [n, m] = list[k];
+    if (S.shape === 'circle') {
+      // timbre turns each mode by a different angle and slides its nodal circles outwards: same notes, brighter sound → another figure
+      const ph = mix * Math.PI * (k % 3 + 1) / Math.max(1, n), cp = w * Math.cos(ph), sp = w * Math.sin(ph), ca = angC(n), sa = angS(n), r0 = rad(n, m), r1 = rad(n, m + 1), t1 = mix * .85, t0 = 1 - t1;
+      for (let c = 0; c < G * G; c++) U[c] += (cp * ca[c] + sp * sa[c]) * (t0 * r0[c] + t1 * r1[c]);
+    } else {
+      // timbre sets how the two degenerate halves of the mode combine: dark sound → classic ±, bright → crossed grids
+      const a = COS[n], b = COS[m], s = (k % 2 ? 1 : -1) * Math.cos(2 * Math.PI * mix);
+      for (let j = 0; j < G; j++) { const aj = a[j], bj = b[j], r = j * G; for (let i = 0; i < G; i++) U[r + i] += w * (a[i] * bj + s * b[i] * aj); }
+    }
+  }
+  let mx = 0; for (let c = 0; c < G * G; c++) mx = Math.max(mx, Math.abs(U[c]));
+  const inv = mx ? 1 / mx : 0;
+  for (let c = 0; c < G * G; c++) { U[c] *= inv; A[c] = Math.abs(U[c]); }
+  let gg = 0, uu = 0;
+  for (let j = 1; j < G1; j += 3) for (let i = 1, c = j * G + 1; i < G1; i += 3, c += 3) { const dx = U[c + 1] - U[c - 1], dy = U[c + G] - U[c - G]; gg += dx * dx + dy * dy; uu += U[c] * U[c]; }
+  KE = uu ? Math.max(3, Math.sqrt(gg / uu) * G1 * .5) : 10;
+  fieldDirty = true;
+}
+
+/* ---------------- GPU (WebGL2): grains move, are counted, glow and get their colour here; the CPU only builds the vibration field */
+const glc = document.createElement('canvas'), gl = glc.getContext('webgl2', { premultipliedAlpha: false, antialias: false });
+const GPU = !!(gl && gl.getExtension('EXT_color_buffer_float'));
+const FULL_VS = `#version 300 es
+out vec2 v;
+void main() { vec2 p = vec2((gl_VertexID << 1) & 2, gl_VertexID & 2); v = vec2(p.x, 1. - p.y); gl_Position = vec4(p * 2. - 1., 0., 1.); }`;
+// one step of the sand. Each grain has a velocity: the vibrating plate kicks it (random impulses ∝ local amplitude, plus beats)
+// and pushes it down |U| towards the lines that stand still; friction damps it, so grains hop and slide on continuous paths.
+// On a nodal line static friction stops it. Forces scale with the wave number so every figure forms equally fast.
+const SIM_VS = `#version 300 es
+precision highp float; precision highp int;
+in vec4 aPos; out vec4 vPos;
+uniform highp sampler2D uA; uniform float uD, uJ, uCap, uStick, uRound, uDamp; uniform uint uSeed;
+uint hu(uint x) { x ^= x >> 16; x *= 0x7feb352du; x ^= x >> 15; x *= 0x846ca68bu; x ^= x >> 16; return x; }
+float rn(uint x) { return float(hu(x) >> 8) / 16777216.; }
+void main() {
+  vec2 p = aPos.xy, v = aPos.zw; ivec2 c = ivec2(p * 511. + .5);
+  float a = texelFetch(uA, c, 0).r;
+  uint s = hu(uint(gl_VertexID) * 3u + uSeed);
+  float gx = (texelFetch(uA, ivec2(min(c.x + 1, 511), c.y), 0).r - texelFetch(uA, ivec2(max(c.x - 1, 0), c.y), 0).r) * 255.5;
+  float gy = (texelFetch(uA, ivec2(c.x, min(c.y + 1, 511)), 0).r - texelFetch(uA, ivec2(c.x, max(c.y - 1, 0)), 0).r) * 255.5;
+  // near a nodal line friction wins, but the grain still creeps to the line itself: a wide still zone doesn't pile sand on its two edges
+  if (a < uStick) v = v * .35 - vec2(gx, gy) * uD * .15;
+  else {
+    v = v * uDamp + (vec2(rn(s), rn(s ^ 0x9e3779b9u)) - .5) * a * uJ - vec2(gx, gy) * a * uD;
+  }
+  v = clamp(v, -uCap, uCap); p += v;
+  if (uRound > .5) { vec2 d = p - .5; float q = dot(d, d); if (q > .249) { vec2 n = d / sqrt(q); p = .5 + n * .499 * (1. - rn(s ^ 0x85ebca6bu) * .01); v -= 1.5 * dot(v, n) * n; } }
+  else { if (p.x < 0. || p.x > 1.) v.x = -.5 * v.x; if (p.y < 0. || p.y > 1.) v.y = -.5 * v.y; p = min(1. - abs(1. - abs(p)), vec2(.9999)); }
+  vPos = vec4(p, v);
+}`;
+const NULL_FS = '#version 300 es\nprecision mediump float; out vec4 o; void main() { o = vec4(0.); }';
+const SPLAT_VS = '#version 300 es\nin vec4 aPos; uniform float uPS; void main() { gl_Position = vec4(aPos.xy * 2. - 1., 0., 1.); gl_PointSize = uPS; }';
+const SPLAT_FS = '#version 300 es\nprecision mediump float; uniform float uW; out vec4 o; void main() { o = vec4(uW); }';
+const BLUR_FS = `#version 300 es
+precision highp float;
+in vec2 v; uniform sampler2D uT; uniform vec2 uDir; uniform float uS; out vec4 o;
+void main() { // gaussian, sigma uS texels; at most 129 taps, spaced wider for wide blurs (linear filtering fills in)
+  vec2 q = gl_FragCoord.xy / 256.; float st = max(1., 3. * uS / 64.), s = 0., w = 0.;
+  for (int i = -64; i <= 64; i++) { float f = float(i) * st; if (abs(f) > 3. * uS) continue; float k = exp(-f * f / (2. * uS * uS)); s += texture(uT, q + uDir * f / 256.).r * k; w += k; }
+  o = vec4(s / w);
+}`;
+const MAX_FS = `#version 300 es
+precision highp float; uniform sampler2D uT; out vec4 o;
+void main() { ivec2 b = ivec2(gl_FragCoord.xy) * 16; float m = 0.; for (int y = 0; y < 16; y++) for (int x = 0; x < 16; x++) m = max(m, texelFetch(uT, b + ivec2(x, y), 0).r); o = vec4(m); }`;
+const COMP_FS = `#version 300 es
+precision highp float;
+in vec2 v; out vec4 o;
+uniform sampler2D uD, uG, uL;
+uniform vec2 uView; uniform vec4 uPh;
+uniform float uFlow, uSmear, uSoft, uSharp, uNoise, uRound, uGrain, uAA, uRelief, uDs, uT;
+const float TAU = 6.2831853;
+float hs(vec2 p) { vec3 q = fract(p.xyx * .1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
+float vn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f);
+  return mix(mix(hs(i), hs(i + vec2(1., 0.)), f.x), mix(hs(i + vec2(0., 1.)), hs(i + 1.), f.x), f.y); }
+void main() {
+  vec2 p = .5 + (v - .5) * uView;                       // plate coordinates, zoomed about the centre
+  float a = uRound > .5 ? clamp((.5 - length(p - .5)) / uAA + .5, 0., 1.) : 1.;
+  vec2 q = p;
+  if (uFlow > 0.) {                                     // two folded sine fields: the figure bends like a liquid
+    vec2 w = q + uFlow * vec2(sin(TAU * (1.7 * q.y + uPh.x)), sin(TAU * (1.5 * q.x + uPh.y)));
+    q += uFlow * .8 * vec2(sin(TAU * (2.6 * w.y + uPh.z)), sin(TAU * (2.2 * w.x + uPh.w)));
+    q = 1. - abs(1. - abs(q));                          // mirror at the edges
+  }
+  float d = 0., j = hs(gl_FragCoord.xy) - .5;           // smear: the grains are dragged sideways; jittered taps so no copies show
+  if (uSmear > 0.) { for (int i = -6; i <= 6; i++) d += texture(uD, q + vec2((float(i) + j) * uSmear, 0.)).r; d /= 13.; }
+  else d = texture(uD, q).r;
+  float t = (1. - exp(-.45 * d * 255.)) * uSharp;
+  if (uRelief > 0.) { // piles of sand catch the light on one side: shade by the slope of the (slightly blurred) density
+    vec2 e = vec2(1.5 / uDs, 0.);
+    vec3 nm = normalize(vec3(texture(uD, q - e).r - texture(uD, q + e).r, texture(uD, q - e.yx).r - texture(uD, q + e.yx).r, .08));
+    t *= mix(1., .7 + .45 * max(0., dot(nm, vec3(-.45, -.55, .7))), uRelief * smoothstep(.05, .2, d)); // only piles, never single lines
+  }
+  if (uSoft > 0.) t = 1. - (1. - t) * (1. - min(1., texture(uG, q).r * uSoft));
+  vec2 g = gl_FragCoord.xy * uGrain + uT * vec2(37.17, 91.73); // film grain: two octaves of soft noise, strongest in the mid tones; moves frame to frame like film
+  float n = (vn(g) - .5) * 1.2 + (vn(g * .41 + 17.3) - .5) * .8;
+  t += n * uNoise * (.25 + 3. * t * (1. - t));
+  o = vec4(texture(uL, vec2(clamp(t, 0., 1.) * (255. / 256.) + .5 / 256., .5)).rgb, a);
+}`;
+function prog(vs, fs, tfOut) {
+  const sh = (t, src) => { const o = gl.createShader(t); gl.shaderSource(o, src); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(o)); return o; };
+  const p = gl.createProgram(); gl.attachShader(p, sh(gl.VERTEX_SHADER, vs)); gl.attachShader(p, sh(gl.FRAGMENT_SHADER, fs));
+  gl.bindAttribLocation(p, 0, 'aPos'); if (tfOut) gl.transformFeedbackVaryings(p, [tfOut], gl.SEPARATE_ATTRIBS);
+  gl.linkProgram(p); if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p));
+  const u = {}; for (let i = 0; i < gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS); i++) { const n = gl.getActiveUniform(p, i).name; u[n] = gl.getUniformLocation(p, n); }
+  return { p, u };
+}
+function texture(w, h, ifmt, fmt, type, filter) {
+  const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, ifmt, w, h, 0, fmt, type, null);
+  for (const [k, val] of [[gl.TEXTURE_MIN_FILTER, filter], [gl.TEXTURE_MAG_FILTER, filter], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, val);
+  return t;
+}
+const target = t => { const f = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, f); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0); return { t, f }; };
+let P_SIM, P_SPLAT, P_BLUR, P_MAX, P_COMP, fieldTex, glowA, glowB, maxT, noVao, tf;
+const densT = {}, lutT = new Map(), buf = [], vao = [];
+if (GPU) {
+  P_SIM = prog(SIM_VS, NULL_FS, 'vPos'); P_SPLAT = prog(SPLAT_VS, SPLAT_FS); P_BLUR = prog(FULL_VS, BLUR_FS); P_MAX = prog(FULL_VS, MAX_FS); P_COMP = prog(FULL_VS, COMP_FS);
+  fieldTex = texture(G, G, gl.R32F, gl.RED, gl.FLOAT, gl.NEAREST);
+  glowA = target(texture(256, 256, gl.R16F, gl.RED, gl.HALF_FLOAT, gl.LINEAR)); glowB = target(texture(256, 256, gl.R16F, gl.RED, gl.HALF_FLOAT, gl.LINEAR));
+  maxT = target(texture(16, 16, gl.RGBA32F, gl.RGBA, gl.FLOAT, gl.NEAREST));
+  for (const s of [1024, 2048]) densT[s] = target(texture(s, s, gl.R8, gl.RED, gl.UNSIGNED_BYTE, gl.LINEAR));
+  tf = gl.createTransformFeedback(); noVao = gl.createVertexArray();
+  for (let i = 0; i < 2; i++) { buf[i] = gl.createBuffer(); vao[i] = gl.createVertexArray(); gl.bindVertexArray(vao[i]); gl.bindBuffer(gl.ARRAY_BUFFER, buf[i]); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 4, gl.FLOAT, false, 0, 0); } // x, y, vx, vy
+  gl.bindVertexArray(null);
+}
+
+/* ---------------- grains: positions live in two GPU buffers that take turns (read one, write the other) */
+let seed = 0x9e3779b9, frameSeed = 1, cur = 0, fieldDirty = true;
+const rnd = () => { seed ^= seed << 13; seed ^= seed >>> 17; seed ^= seed << 5; return (seed >>> 0) / 4294967296; };
+let N = 0;
+function scatter() {
+  N = S.count * 1000; const P = new Float32Array(N * 4); // grains start at rest
+  for (let p = 0; p < N; p++) {
+    let x, y; do { x = rnd(); y = rnd(); } while (S.shape === 'circle' && (x - .5) ** 2 + (y - .5) ** 2 > .249);
+    P[4 * p] = x; P[4 * p + 1] = y;
+  }
+  if (GPU) for (const b of buf) { gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, P, gl.DYNAMIC_COPY); }
+  dirty = true;
+}
+function grains() { const g = new Float32Array(N * 4); gl.bindBuffer(gl.ARRAY_BUFFER, buf[cur]); gl.getBufferSubData(gl.ARRAY_BUFFER, 0, g); gl.bindBuffer(gl.ARRAY_BUFFER, null); return g.filter((_, i) => (i & 3) < 2); } // x, y pairs read back, for checks
+function step(amp, kick = 0) { // kick: attacks (beats, syllables) make the sand jump
+  if (!GPU) return;
+  if (fieldDirty) { gl.bindTexture(gl.TEXTURE_2D, fieldTex); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, G, G, gl.RED, gl.FLOAT, A); fieldDirty = false; }
+  const mat = MAT[S.mat], k = KE, { p, u } = P_SIM;
+  gl.useProgram(p);
+  gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, fieldTex); gl.uniform1i(u.uA, 0);
+  const damp = .8, f = 1 - damp; // damping .8: motion stays smooth, long-run drift and spread match the original model
+  gl.uniform1f(u.uDamp, damp); gl.uniform1f(u.uD, f * .3 * mat.mob * amp / (k * k)); gl.uniform1f(u.uJ, f * .35 * mat.mob * (amp + 2.5 * kick) / k); gl.uniform1f(u.uCap, .35 / k);
+  gl.uniform1f(u.uStick, mat.stick * .12); gl.uniform1f(u.uRound, S.shape === 'circle' ? 1 : 0); gl.uniform1ui(u.uSeed, frameSeed = Math.imul(frameSeed, 1664525) + 1013904223 >>> 0);
+  gl.bindBuffer(gl.ARRAY_BUFFER, null); // a buffer written by transform feedback may not be bound anywhere else
+  gl.bindVertexArray(vao[cur]);
+  gl.bindTransformFeedback(gl.TRANSFORM_FEEDBACK, tf); gl.bindBufferBase(gl.TRANSFORM_FEEDBACK_BUFFER, 0, buf[1 - cur]);
+  gl.enable(gl.RASTERIZER_DISCARD); gl.beginTransformFeedback(gl.POINTS); gl.drawArrays(gl.POINTS, 0, N); gl.endTransformFeedback(); gl.disable(gl.RASTERIZER_DISCARD);
+  gl.bindBufferBase(gl.TRANSFORM_FEEDBACK_BUFFER, 0, null); gl.bindTransformFeedback(gl.TRANSFORM_FEEDBACK, null); gl.bindVertexArray(null);
+  cur = 1 - cur;
+}
+
+/* ---------------- render (screen plate, poster preview, video and print share it) */
+const hex = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+// gradient maps, dark → light: sand density is mapped through them like a duotone
+const MAPS = {
+  originale: { name: 'Original' },
+  fuoco: { name: 'Fire', c: ['#050200', '#4a0800', '#e2320a', '#ff7a2a', '#f7ead9'] },
+  static: { name: 'Static', c: ['#020313', '#0d1450', '#ff4a12', '#ff8a4a', '#8fbdd0'] },
+  elettrico: { name: 'Electric', c: ['#03061a', '#1426d9', '#7b3cff', '#ff2d4b', '#ffd2c2'] },
+  ambra: { name: 'Amber', c: ['#140500', '#6e1a00', '#e86a00', '#ffc061', '#fff3d6'] },
+  oranje: { name: 'Oranje', c: ['#000000', '#1a0600', '#ff5a00', '#ff9a40'] },
+  notte: { name: 'Night', c: ['#000000', '#0a0f3c', '#2b4dff', '#a9c4ff'] },
+  mono: { name: 'Mono', c: ['#000000', '#ffffff'] },
+};
+const stops = () => MAPS[S.map]?.c || [S.plate, S.grain];
+const LUTS = new Map();
+function mapLUT(st = stops()) { // 256 colours, RGBA bytes
+  const key = st.join(); if (LUTS.has(key)) return LUTS.get(key);
+  const cs = st.map(hex), L = new Uint8Array(1024);
+  for (let i = 0; i < 256; i++) { const t = i / 255 * (cs.length - 1), a = Math.min(cs.length - 2, t | 0), f = t - a; for (let q = 0; q < 3; q++) L[i * 4 + q] = Math.round(cs[a][q] + (cs[a + 1][q] - cs[a][q]) * f); L[i * 4 + 3] = 255; }
+  LUTS.set(key, L); return L;
+}
+const mapRGB = t => { const L = mapLUT(), i = Math.round(t * 255) * 4; return [L[i], L[i + 1], L[i + 2]]; };
+// flow: the liquid folds drift towards a shape picked by the figure and the timbre
+const wph = [0, 0, 0, 0], wtg = [0, 0, 0, 0]; let wKey = '';
+function flowStep() {
+  if (curMode !== wKey) { wKey = curMode; let h = 2166136261; for (const ch of curMode) h = Math.imul(h ^ ch.charCodeAt(0), 16777619); for (let i = 0; i < 4; i++) wtg[i] = (h >>> (i * 8) & 255) / 255; }
+  let mv = 0;
+  for (let i = 0; i < 4; i++) { wtg[i] += amp * .0025 * (i & 1 ? 1 : -1.3); const d = wtg[i] + mix * .3 * (i & 1 ? 1 : -1) - wph[i]; wph[i] += d * .08; mv = Math.max(mv, Math.abs(d)); }
+  if (mv > 1e-3 && view === 'poster') dirty = true;
+}
+let gmx = 0, gAge = 0, grainT = 0, glowAmp = 0;
+// draws the plate (P px across) covering a W×H image on glc; look: { st, soft, noise, zoom, flow, smear, ds } (0–1 except zoom), exact = fresh glow peak (print)
+function drawGPU(W, H, P, look, exact = false) {
+  if (!GPU) return;
+  if (glc.width !== W || glc.height !== H) { glc.width = W; glc.height = H; }
+  const { ds } = look, D = densT[ds];
+  gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE);
+  // grains → grains per pixel (8 bit: tone is flat long before 255)
+  gl.useProgram(P_SPLAT.p); gl.bindVertexArray(vao[cur]);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, D.f); gl.viewport(0, 0, ds, ds); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
+  gl.uniform1f(P_SPLAT.u.uPS, ds / 1024); gl.uniform1f(P_SPLAT.u.uW, 1 / 255); gl.drawArrays(gl.POINTS, 0, N);
+  let gk = 0;
+  if (look.soft > .01) { // glow: grains on a coarse grid, gaussian blurred, normalised by its (slowly followed) peak
+    gl.bindFramebuffer(gl.FRAMEBUFFER, glowA.f); gl.viewport(0, 0, 256, 256); gl.clear(gl.COLOR_BUFFER_BIT);
+    gl.uniform1f(P_SPLAT.u.uPS, 1); gl.uniform1f(P_SPLAT.u.uW, 1); gl.drawArrays(gl.POINTS, 0, N);
+    gl.disable(gl.BLEND); gl.bindVertexArray(noVao);
+    const sg = Math.max(1, look.soft * 256 * .045);
+    gl.useProgram(P_BLUR.p); gl.activeTexture(gl.TEXTURE0); gl.uniform1i(P_BLUR.u.uT, 0);
+    for (const [src, dst, dir, s] of [[glowA, glowB, [1, 0], sg * (1 + 3 * look.smear)], [glowB, glowA, [0, 1], sg * (1 - .6 * look.smear)]]) {
+      gl.bindFramebuffer(gl.FRAMEBUFFER, dst.f); gl.bindTexture(gl.TEXTURE_2D, src.t); gl.uniform2f(P_BLUR.u.uDir, ...dir); gl.uniform1f(P_BLUR.u.uS, Math.max(.6, s)); gl.drawArrays(gl.TRIANGLES, 0, 3);
+    }
+    if (exact || !gmx || ++gAge >= 6) { // reading back stalls the GPU a moment: only now and then
+      gAge = 0; gl.useProgram(P_MAX.p); gl.bindFramebuffer(gl.FRAMEBUFFER, maxT.f); gl.viewport(0, 0, 16, 16); gl.bindTexture(gl.TEXTURE_2D, glowA.t); gl.uniform1i(P_MAX.u.uT, 0); gl.drawArrays(gl.TRIANGLES, 0, 3);
+      const px = new Float32Array(1024); gl.readPixels(0, 0, 16, 16, gl.RGBA, gl.FLOAT, px);
+      let mx = 0; for (let i = 0; i < 1024; i += 4) mx = Math.max(mx, px[i]);
+      if (mx) gmx = exact || !gmx ? mx : gmx + (mx - gmx) * .5;
+    }
+    glowAmp += (amp - glowAmp) * .25;
+    gk = gmx ? 1.3 * look.soft * (look.still ? 1 : .7 + .45 * Math.min(1, glowAmp)) / gmx : 0; // the glow breathes with the sound
+  }
+  // composite
+  gl.disable(gl.BLEND); gl.bindVertexArray(noVao); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, W, H);
+  const { p, u } = P_COMP, key = look.st.join(); gl.useProgram(p);
+  let lt = lutT.get(key);
+  if (!lt) { lt = texture(256, 1, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, gl.LINEAR); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, 256, 1, gl.RGBA, gl.UNSIGNED_BYTE, mapLUT(look.st)); lutT.set(key, lt); }
+  [[D.t, 'uD'], [glowA.t, 'uG'], [lt, 'uL']].forEach(([t, n], i) => { gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, t); gl.uniform1i(u[n], i); });
+  const Z = look.zoom;
+  gl.uniform2f(u.uView, W / P / Z, H / P / Z); gl.uniform4f(u.uPh, ...wph);
+  gl.uniform1f(u.uFlow, look.flow * .07); gl.uniform1f(u.uSmear, look.smear * .0033);
+  gl.uniform1f(u.uSoft, gk); gl.uniform1f(u.uSharp, 1 - .2 * look.soft); gl.uniform1f(u.uNoise, look.noise * .42);
+  gl.uniform1f(u.uRelief, look.relief); gl.uniform1f(u.uDs, ds); gl.uniform1f(u.uT, look.still ? 0 : grainT = (grainT + 1) % 997);
+  gl.uniform1f(u.uRound, S.shape === 'circle' ? 1 : 0); gl.uniform1f(u.uGrain, 700 / P); gl.uniform1f(u.uAA, 1 / (P * Z));
+  gl.drawArrays(gl.TRIANGLES, 0, 3);
+}
+// the poster look comes from the Style card; the plate itself always shows the real thing: material colours, sharp grains
+const posterLook = (ds, still = false) => ({ st: stops(), soft: S.soft / 100, noise: S.noise / 100, zoom: S.zoom / 100, flow: S.flow / 100, smear: S.smear / 100, relief: .15, ds, still });
+const cv = $('plate'), cx2 = cv.getContext('2d');
+function renderPlate() {
+  const s = cv.width; drawGPU(s, s, s, { st: [S.plate, S.grain], soft: 0, noise: .06, zoom: 1, flow: 0, smear: 0, relief: .3, ds: s > 1400 ? 2048 : 1024 });
+  cx2.clearRect(0, 0, s, s); cx2.drawImage(glc, 0, 0);
+}
+// draw at the canvas's real pixel size, so the grains are never resampled by the browser
+new ResizeObserver(() => { const s = Math.min(2048, Math.round(cv.clientWidth * devicePixelRatio)); if (s && s !== cv.width) { cv.width = cv.height = s; dirty = true; } }).observe(cv);
+if (!GPU) setTimeout(() => say('This browser has no WebGL2, so the plate cannot be drawn.', true));
+
+/* ---------------- audio */
+let ac, analyser, td, fd, micStream, osc, audio, mediaNode, startedAt = 0;
+const FLO = 60;
+const toneHz = () => Math.round(FLO * (2000 / FLO) ** (S.tone / 1000));
+function ensureCtx() {
+  if (ac) return;
+  ac = new (window.AudioContext || window.webkitAudioContext)();
+  analyser = ac.createAnalyser(); analyser.fftSize = 4096; analyser.smoothingTimeConstant = .45; // ~85 ms window: fast reaction, enough pitch resolution
+  td = new Float32Array(analyser.fftSize); fd = new Float32Array(analyser.frequencyBinCount);
+}
+/* speech → poster title. Chrome sends the audio to Google for recognition, Safari to Apple; Firefox has no Web Speech API. */
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+let rec = null, heard = '';
+function startRec() {
+  if (!SR || rec) return;
+  heard = '';
+  rec = new SR(); rec.lang = navigator.language; rec.continuous = true; rec.interimResults = true;
+  rec.onresult = e => {
+    let interim = '';
+    for (let i = e.resultIndex; i < e.results.length; i++) {
+      const t = e.results[i][0].transcript.trim();
+      if (e.results[i].isFinal) heard = (heard + ' ' + t).trim(); else interim += ' ' + t;
+    }
+    const text = (heard + interim).trim();
+    if (!text) return;
+    S.title = $('title').value = text.charAt(0).toUpperCase() + text.slice(1); save();
+    $('heard').textContent = 'Listening…';
+  };
+  rec.onerror = e => {
+    if (e.error === 'no-speech' || e.error === 'aborted') return;
+    $('heard').textContent = e.error === 'not-allowed' ? 'The browser does not allow transcription.' : e.error === 'network' ? 'Transcription unavailable: it needs a connection.' : 'Transcription stopped (' + e.error + ').';
+    stopRec();
+  };
+  rec.onend = () => { if (rec) try { rec.start(); } catch { } }; // the browser stops after a pause: keep listening while the mic is on
+  rec.start();
+  $('heard').textContent = 'Speak: your words become the title.';
+}
+function stopRec() { if (!rec) return; const r = rec; rec = null; r.onend = null; r.stop(); }
+
+function stopSources() {
+  stopRec();
+  if (micStream) { micStream.getTracks().forEach(t => t.stop()); micStream.disconnect?.(); micStream = null; }
+  if (osc) { osc.stop(); osc.disconnect(); osc = null; }
+  if (audio) audio.pause();
+}
+async function setSource(v) {
+  ensureCtx(); await ac.resume(); stopSources();
+  S.src = v; startedAt = ac.currentTime; segSync();
+  pk = lvl = amp = 0; floor = .001; // a new source starts with fresh gain, not the memory of the last one
+  $('fileBox').hidden = v !== 'file'; $('toneBox').hidden = v !== 'tone'; $('micBox').hidden = v !== 'mic';
+  say('');
+  try {
+    if (v === 'mic') {
+      const st = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
+      const node = ac.createMediaStreamSource(st); node.connect(analyser); // not to speakers: no feedback
+      micStream = { getTracks: () => st.getTracks(), disconnect: () => node.disconnect() };
+      if (!S.title) $('title').placeholder = 'The words you said';
+      if (S.transcribe) startRec();
+    } else if (v === 'tone') {
+      osc = ac.createOscillator(); osc.frequency.value = toneHz();
+      const g = ac.createGain(); g.gain.value = .12; osc.connect(g); g.connect(analyser); g.connect(ac.destination); osc.start();
+    } else if (v === 'file') { if (audio?.src) audio.play(); else $('file').click(); }
+    pill(v === 'file' && !audio?.src ? 'READY' : 'LIVE', 'live');
+  } catch (e) { pill('ERR', 'err'); say(e.name === 'NotAllowedError' ? 'Microphone access denied: allow it in the browser settings.' : 'Audio error: ' + e.message, true); }
+  $('hint').hidden = true;
+}
+function loadFile(f) {
+  if (!f || !f.type.startsWith('audio')) return say('This is not an audio file.', true);
+  ensureCtx();
+  if (!audio) {
+    audio = new Audio(); audio.crossOrigin = 'anonymous';
+    mediaNode = ac.createMediaElementSource(audio); mediaNode.connect(analyser); mediaNode.connect(ac.destination);
+    audio.addEventListener('play', () => $('play').textContent = '❚❚');
+    audio.addEventListener('pause', () => $('play').textContent = '▶');
+    audio.addEventListener('timeupdate', () => { if (audio.duration) setR($('seek'), audio.currentTime / audio.duration * 1000); });
+  }
+  if (audio.src) URL.revokeObjectURL(audio.src);
+  audio.src = URL.createObjectURL(f);
+  const name = f.name.replace(/\.[^.]+$/, '');
+  $('fname').textContent = f.name; $('player').hidden = false; $('title').placeholder = name;
+  S.fileName = name;
+  scatter(); setSource('file');
+}
+
+let note = -1, cand = -1, candN = 0, TG = new Float32Array(0);
+const NOTES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'], noteName = () => note < 0 ? '—' : NOTES[note % 12] + (Math.floor(note / 12) - 1);
+// h if f is the h-th harmonic of c (within 35 cents), else 0
+const harm = (f, c) => { const h = Math.round(f / c); return h >= 1 && h <= 10 && Math.abs(1200 * Math.log2(f / (h * c))) < 35 ? h : 0; };
+let lvl = 0, peakHz = 0, curMode = '', pk = 0, floor = .001, amp = 0, fluxAvg = 0, prevMag = new Float32Array(2048);
+// lowest mode frequency: higher complexity = a larger, thinner plate, so the same note lands on a denser figure
+const baseHz = () => 110 * (8 / 110) ** ((S.cx - 10) / 90);
+function analyse() {
+  if (!S.src || !analyser) { lvl *= .9; return amp = 0; }
+  analyser.getFloatTimeDomainData(td);
+  let ss = 0; for (let i = 0; i < td.length; i++) ss += td[i] * td[i];
+  const rms = Math.sqrt(ss / td.length);
+  lvl += (rms - lvl) * (rms > lvl ? .6 : .35);
+  // automatic gain: a whisper into the laptop mic and a loud track both drive the plate fully
+  if (S.src === 'mic') floor = lvl < floor ? lvl : Math.min(.006, floor * 1.002); // follows the room noise, never above -44 dB
+  const gate = Math.max(10 ** ((-38 - .34 * S.sens) / 20), S.src === 'mic' ? floor * 2.2 : 0);
+  pk = Math.max(lvl, pk * .985, gate * 3); // loudest recent level, fading ~8 dB/s
+  if (lvl < gate) { kick = 0; return amp = 0; } // silence: keep the last figure on the plate
+  amp = Math.min(1.1, Math.max(.3 * Math.min(1, (lvl - gate) / (gate * 3)), lvl / pk * 1.15)); // quiet sounds still move the sand, fading to zero at the gate
+
+  // spectral peaks (the notes actually sounding), refined to sub-bin accuracy
+  analyser.getFloatFrequencyData(fd);
+  const hz = ac.sampleRate / analyser.fftSize, lo = Math.ceil(50 / hz), hi = Math.min(fd.length - 2, Math.floor(6000 / hz));
+  // timbre (spectral centroid), noisiness (spectral flatness) and attacks (spectral flux) in one pass
+  let mxDb = -Infinity, sp = 0, sfp = 0, sln = 0, sm = 0, fx = 0;
+  for (let i = lo; i <= hi; i++) {
+    const db = fd[i] > -160 ? fd[i] : -160, pw = 10 ** (db / 10), mg = Math.sqrt(pw);
+    if (db > mxDb) mxDb = db;
+    sp += pw; sfp += pw * i; sln += db * .2302585; sm += mg; if (mg > prevMag[i]) fx += mg - prevMag[i]; prevMag[i] = mg;
+  }
+  const nb = hi - lo + 1, cen = sfp / sp * hz;
+  const fl = Math.min(1, 3 * Math.exp(sln / nb) / (sp / nb)); flat += (fl - flat) * .2;
+  const flux = sm ? fx / sm : 0;
+  kick = Math.max(kick * .85, Math.min(1, (flux - 1.5 * fluxAvg - .02) * 4));
+  fluxAvg += (flux - fluxAvg) * .05;
+  // the notes actually sounding: spectral peaks refined to sub-bin accuracy
+  const peaks = [];
+  for (let i = lo; i <= hi; i++) {
+    const b0 = fd[i];
+    if (b0 < mxDb - 45 || b0 <= fd[i - 1] || b0 < fd[i + 1]) continue;
+    const a0 = fd[i - 1], c0 = fd[i + 1], d = a0 - 2 * b0 + c0, o = d ? .5 * (a0 - c0) / d : 0;
+    peaks.push({ f: (i + o) * hz, e: 10 ** ((b0 - .25 * (a0 - c0) * o - mxDb) / 10) });
+  }
+  peaks.sort((a, b) => b.e - a.e); peaks.length = Math.min(peaks.length, 16);
+  if (!peaks.length) return amp;
+  // the pitch: the fundamental whose harmonics explain the most energy (found even when the fundamental itself is missing)
+  let f0 = 0, best = 0, tot = 0;
+  for (const p of peaks) tot += p.e;
+  for (const p of peaks) for (let dv = 1; dv <= 3; dv++) {
+    const c = p.f / dv; if (c < 50 || c > 2100) continue;
+    let sc = 0; for (const q of peaks) { const h = harm(q.f, c); if (h) sc += q.e / h; }
+    p['s' + dv] = sc; if (sc > best) { best = sc; f0 = c; }
+  }
+  // drums and noise shake the sand but don't redraw it: only a pitched sound chooses the figure
+  let ex = 0; for (const p of peaks) if (harm(p.f, f0)) ex += p.e;
+  if (ex / tot < .3 || fl > .5) return amp; // a chord's root explains about a third, its other notes are added below
+  // in a mix the figure follows the harmony: the lowest note with at least a third of the best one's strength (the bass, the chord's root);
+  // the melody above it is added as a second voice. Only notes actually present count, so no octave-below ghosts
+  for (const p of peaks) if (p.f >= 50 && p.f < f0 * .97 && p.s1 > .35 * best) f0 = p.f;
+  peakHz = f0;
+  mix += (Math.min(1, Math.max(0, Math.log2(cen / f0) / 3.5)) - mix) * .12; // timbre: spectral centre above the note, in octaves
+  // the note, snapped to the semitone: vibrato doesn't wobble the figure, a new note must hold ~50 ms
+  const midi = 69 + 12 * Math.log2(f0 / 440), nn = Math.abs(midi - note) < .65 ? note : Math.round(midi);
+  // a figure holds while its note still sounds; a new one must hold ~50 ms (a drum's falling pitch never does), ~250 ms if the old note goes on
+  if (nn !== note) {
+    if (nn === cand) candN++; else { cand = nn; candN = 1; }
+    const on = note >= 0 && peaks.some(p => p.e > .15 && harm(p.f, 440 * 2 ** ((note - 69) / 12)) === 1);
+    if (candN >= (on ? 15 : 3)) note = nn;
+  } else candN = 0;
+  if (note < 0) return amp;
+  const fn = 440 * 2 ** ((note - 69) / 12);
+  // same note → same figure, always. The note drives its own mode; its harmonics (the timbre) and other notes of a chord add theirs
+  const list = modes(), q0 = list[0][2], fb = baseHz();
+  if (TG.length !== list.length) TG = new Float32Array(list.length); else TG.fill(0);
+  const excite = (f, e) => { // the two modes whose resonance brackets f, the nearer one more
+    const q = f / fb * q0; let k = 0; while (k < list.length - 1 && list[k + 1][2] <= q) k++;
+    if (k === list.length - 1 || q <= list[0][2]) { TG[k] += e; return; }
+    const t = Math.log(q / list[k][2]) / Math.log(list[k + 1][2] / list[k][2]), w1 = (1 - t) ** 4, w2 = t ** 4;
+    TG[k] += e * w1 / (w1 + w2); TG[k + 1] += e * w2 / (w1 + w2);
+  };
+  excite(fn, 1);
+  let chord = 0;
+  for (const p of peaks) {
+    const h = harm(p.f, fn);
+    if (h > 1 && h <= 6) excite(fn * h, .5 * p.e / h);
+    else if (!h && p.e > .3 && chord < 2) { chord++; excite(440 * 2 ** (Math.round(12 * Math.log2(p.f / 440)) / 12), .5 * p.e); } // melody and chord notes: a second voice, never louder than the note
+  }
+  let tm = 0; for (const v of TG) tm = Math.max(tm, v);
+  const rel = .3 * (1 - S.iner / 100) + .01; // new notes take over fast, old figures fade at the inertia rate
+  let bi = 0;
+  for (let k = 0; k < list.length; k++) { const t = TG[k] / tm; W[k] += (t - W[k]) * (t > W[k] ? .45 : rel); if (W[k] > W[bi]) bi = k; }
+  curMode = list[bi][0] + ':' + list[bi][1];
+  return amp;
+}
+
+/* ---------------- loop */
+let frozen = false, dirty = true, view = 'plate', recorder = null;
+const pv = $('pview'), put = (id, t) => { const el = $(id); if (el.textContent !== t) el.textContent = t; };
+function frame() {
+  const amp = analyse();
+  if (!frozen && amp >= .03) { buildField(); step(amp, kick); dirty = true; }
+  if (S.flow) flowStep();
+  if (dirty || recorder) { // silence: nothing moved, nothing to redraw (a recording keeps its frames coming)
+    if (view === 'plate') renderPlate();
+    else {
+      const [fw, fh] = FMT[S.fmt], k = recorder ? .5 : Math.min(1, pv.clientWidth * devicePixelRatio / fw, pv.clientHeight * devicePixelRatio / fh);
+      if (k > 0) composePoster(pv, k, 1024);
+    }
+    dirty = false;
+  }
+  // readout: touch the page only when a value changes
+  $('rLvl').style.transform = `scaleX(${Math.min(1, amp * .9)})`;
+  if (amp >= .03) { put('rHz', Math.round(peakHz) + ' Hz'); put('rTim', Math.round(mix * 100) + '%'); }
+  put('rMode', curMode || '—'); put('rNote', noteName());
+  requestAnimationFrame(frame);
+}
+
+/* ---------------- poster */
+// typed or spoken title, else the track's name, else the note that drew the figure (the field's placeholder is only a hint)
+const posterTitle = () => (S.title.trim() || (S.src === 'file' && S.fileName) || (note >= 0 ? 'Note ' + noteName() : 'Untitled'));
+const dur = () => { const t = S.src === 'file' && audio ? audio.currentTime : ac ? ac.currentTime - startedAt : 0; return `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`; };
+// Poster presets on a Müller-Brockmann modular grid. Every element sits on a block of fields: [kind, col, row, cols, rows, flags]
+// flags: b = stands on the block's bottom line, r = aligned right, v = runs upwards along the block. img: [col, row, cols, rows, bleed edges 'tlrb'] or 'full'.
+// kinds: title, text (the long text column), num (mode as a number), hz, brand, about, figure, data, date, credits
+const PRESETS = [
+  { name: 'Swiss', grid: [6, 8], img: 'full', els: [['brand', 0, 0], ['about', 1, 0, 2], ['figure', 3, 0], ['data', 4, 0], ['date', 5, 0], ['title', 0, 4, 6, 4, 'b']], style: { map: 'fuoco', soft: 70, noise: 40, zoom: 180, flow: 60, smear: 0 } },
+  { name: 'Poem', grid: [6, 8], img: 'full', els: [['brand', 0, 0], ['date', 5, 0], ['title', 0, 4, 2, 2], ['text', 2, 4, 4, 2], ['data', 2, 7], ['credits', 4, 7]], style: { map: 'elettrico', soft: 85, noise: 35, zoom: 160, flow: 70, smear: 10 } },
+  { name: 'Frame', grid: [6, 8], img: [0, 1, 6, 5], els: [['brand', 0, 0], ['about', 1, 0, 2], ['figure', 3, 0], ['data', 4, 0], ['date', 5, 0], ['title', 0, 6, 6, 2]], style: { map: 'static', soft: 60, noise: 45, zoom: 220, flow: 30, smear: 70 } },
+  { name: 'Offset', grid: [6, 8], img: [1, 0, 5, 6, 'tr'], els: [['brand', 0, 0], ['figure', 0, 1], ['data', 0, 2], ['date', 0, 3], ['about', 0, 6], ['title', 1, 6, 5, 2]], style: { map: 'notte', soft: 75, noise: 40, zoom: 170, flow: 50, smear: 0 } },
+  { name: 'Column', grid: [6, 8], img: [0, 0, 4, 8, 'tlb'], els: [['title', 4, 0, 2, 3], ['about', 4, 4, 2], ['figure', 4, 6], ['data', 5, 6], ['date', 4, 7, 1, 1, 'b'], ['brand', 5, 7, 1, 1, 'b']], style: { map: 'ambra', soft: 70, noise: 35, zoom: 200, flow: 40, smear: 0 } },
+  { name: 'Spine', grid: [6, 8], img: 'full', els: [['title', 0, 0, 1, 8, 'v'], ['brand', 2, 7, 1, 1, 'b'], ['figure', 3, 7, 1, 1, 'b'], ['data', 4, 7, 1, 1, 'b'], ['date', 5, 7, 1, 1, 'b']], style: { map: 'oranje', soft: 80, noise: 40, zoom: 150, flow: 60, smear: 20 } },
+  { name: 'Number', grid: [6, 8], img: [0, 0, 6, 5, 'tlr'], els: [['num', 0, 5, 4, 3, 'b'], ['title', 4, 5, 2, 1], ['about', 4, 6, 2], ['date', 4, 7, 1, 1, 'b'], ['brand', 5, 7, 1, 1, 'b']], style: { map: 'mono', soft: 55, noise: 50, zoom: 200, flow: 30, smear: 0 } },
+  { name: 'Hertz', grid: [6, 8], img: 'full', els: [['hz', 0, 0, 6, 2], ['brand', 0, 2], ['figure', 1, 2], ['date', 5, 2], ['title', 0, 6, 6, 2, 'b']], style: { map: 'fuoco', soft: 90, noise: 30, zoom: 140, flow: 80, smear: 0 } },
+  { name: 'Window', grid: [6, 8], img: [1, 1, 4, 4], els: [['brand', 1, 0], ['figure', 3, 0], ['date', 4, 0], ['title', 1, 5, 4, 2], ['about', 1, 7, 2], ['data', 4, 7]], style: { map: 'notte', soft: 50, noise: 30, zoom: 120, flow: 0, smear: 0 } },
+  { name: 'Split', grid: [6, 8], img: [0, 0, 6, 4, 'tlr'], els: [['title', 0, 4, 6, 3], ['brand', 0, 7], ['about', 1, 7, 2], ['figure', 3, 7], ['data', 4, 7], ['date', 5, 7]], style: { map: 'elettrico', soft: 75, noise: 40, zoom: 190, flow: 50, smear: 40 } },
+  { name: 'Ground', grid: [6, 8], img: [0, 4, 6, 4, 'lrb'], els: [['brand', 0, 0], ['about', 1, 0, 2], ['figure', 3, 0], ['data', 4, 0], ['date', 5, 0], ['title', 0, 1, 6, 3, 'b']], style: { map: 'static', soft: 70, noise: 45, zoom: 230, flow: 20, smear: 90 } },
+  { name: 'Flush right', grid: [6, 8], img: 'full', els: [['brand', 0, 0], ['figure', 0, 1], ['data', 0, 2], ['date', 0, 3], ['title', 2, 0, 4, 4, 'r'], ['about', 0, 7, 2, 1, 'b']], style: { map: 'ambra', soft: 85, noise: 35, zoom: 160, flow: 70, smear: 0 } },
+  { name: 'Twelve', grid: [12, 12], img: [3, 0, 9, 8, 'tr'], els: [['brand', 0, 0, 3], ['figure', 0, 2, 3], ['data', 0, 4, 3], ['date', 0, 6, 3], ['title', 0, 8, 12, 3, 'b'], ['about', 0, 11, 4], ['credits', 9, 11, 3, 1, 'r']], style: { map: 'oranje', soft: 70, noise: 40, zoom: 210, flow: 40, smear: 0 } },
+  { name: 'Strip', grid: [6, 8], img: [0, 3, 6, 2, 'lr'], els: [['title', 0, 0, 6, 3, 'b'], ['brand', 0, 7], ['about', 1, 7, 2], ['figure', 3, 7], ['data', 4, 7], ['date', 5, 7]], style: { map: 'fuoco', soft: 65, noise: 40, zoom: 250, flow: 30, smear: 80 } },
+  { name: 'Stack', grid: [6, 8], img: 'full', els: [['brand', 0, 0], ['figure', 0, 1], ['data', 0, 2], ['date', 0, 3], ['title', 3, 0, 3, 8]], style: { map: 'elettrico', soft: 90, noise: 30, zoom: 150, flow: 90, smear: 0 } },
+  { name: 'Monograph', grid: [6, 8], img: [2, 0, 4, 5, 'tr'], els: [['brand', 0, 0], ['figure', 0, 1], ['date', 0, 2], ['about', 0, 3, 2], ['title', 0, 5, 6, 3, 'b']], style: { map: 'mono', soft: 70, noise: 55, zoom: 180, flow: 50, smear: 0 } },
+  { name: 'Index', grid: [8, 8], img: [2, 2, 6, 6, 'rb'], els: [['title', 0, 0, 8, 2], ['brand', 0, 2, 2], ['figure', 0, 3, 2], ['data', 0, 4, 2], ['date', 0, 5, 2], ['about', 0, 7, 2, 1, 'b']], style: { map: 'notte', soft: 80, noise: 35, zoom: 170, flow: 60, smear: 20 } },
+  { name: 'Centre', grid: [6, 8], img: 'full', els: [['brand', 1, 0], ['date', 4, 0], ['title', 1, 3, 4, 2], ['about', 1, 5, 2], ['data', 4, 5]], style: { map: 'ambra', soft: 95, noise: 30, zoom: 130, flow: 85, smear: 0 } },
+  { name: 'Caption', grid: [6, 8], img: 'full', els: [['title', 0, 7, 3, 1, 'b'], ['figure', 3, 7, 1, 1, 'b'], ['data', 4, 7, 1, 1, 'b'], ['date', 5, 7, 1, 1, 'b']], style: { map: 'static', soft: 80, noise: 45, zoom: 200, flow: 40, smear: 60 } },
+  { name: 'Block', grid: [4, 6], img: [0, 0, 4, 4, 'tlr'], els: [['title', 0, 4, 3, 2], ['num', 3, 4, 1, 1, 'r'], ['data', 3, 5], ['brand', 0, 5, 1, 1, 'b']], style: { map: 'originale', soft: 30, noise: 15, zoom: 140, flow: 0, smear: 0 } },
+];
+const FIT = new Map();
+const FMT = { a: [2480, 3508], ig: [2160, 2700], story: [2160, 3840], sq: [2400, 2400], wide: [3840, 2160] };
+function composePoster(c, k = 1, ds = 2048) { // draws the poster into canvas c at scale k (1 = print size); the live preview uses a small k
+  const [PW, PH] = FMT[S.fmt].map(v => Math.round(v * k / 2) * 2); // even sides, as video encoders need
+  if (c.width !== PW || c.height !== PH) { c.width = PW; c.height = PH; }
+  const g = c.getContext('2d'), bgc = mapRGB(0), pre = PRESETS[S.preset] || PRESETS[0];
+  const dark = .3 * bgc[0] + .59 * bgc[1] + .11 * bgc[2] < 140, ink = dark ? '#f4f0e8' : '#141414';
+  g.fillStyle = `rgb(${bgc})`; g.fillRect(0, 0, PW, PH);
+
+  // the modular grid: fields are whole baselines, gutters one baseline, so image edges and lines of type share it
+  const [C, R] = pre.grid, b = Math.min(PW / 64, PH / 48), mx = 3 * b, mt = 3 * b, cw = (PW - 2 * mx - (C - 1) * b) / C;
+  const fh = Math.floor((PH - mt - 4 * b - (R - 1) * b) / R / b) * b;
+  const X = i => mx + i * (cw + b), Y = r => mt + r * (fh + b);
+  const box = (c0, r0, cs = 1, rs = 1) => ({ x: X(c0), y: Y(r0), w: cs * cw + (cs - 1) * b, h: rs * fh + (rs - 1) * b });
+
+  // the image: same shader as the screen, covering its box (a round plate stays whole); bleed edges run off the sheet
+  let ir;
+  if (pre.img === 'full') ir = { x: 0, y: 0, w: PW, h: PH };
+  else {
+    const [c0, r0, cs, rs, bl = ''] = pre.img, q = box(c0, r0, cs, rs);
+    const x0 = bl.includes('l') ? 0 : q.x, y0 = bl.includes('t') ? 0 : q.y, x1 = bl.includes('r') ? PW : q.x + q.w, y1 = bl.includes('b') ? PH : q.y + q.h;
+    ir = { x: x0, y: y0, w: x1 - x0, h: y1 - y0 };
+  }
+  ir = { x: Math.round(ir.x), y: Math.round(ir.y), w: Math.round(ir.w), h: Math.round(ir.h) };
+  drawGPU(ir.w, ir.h, Math.round(S.shape === 'circle' ? Math.min(ir.w, ir.h) * .94 : Math.max(ir.w, ir.h)), posterLook(ds, k === 1), k === 1);
+  g.drawImage(glc, ir.x, ir.y);
+
+  const setF = (px, w) => { g.font = `${w} ${px}px "Familjen Grotesk", Helvetica, sans-serif`; if ('letterSpacing' in g) g.letterSpacing = (w === 700 && px > 1.5 * b ? -.035 : -.012) * px + 'px'; };
+  const wrap = (t, px, w, maxW) => { setF(px, w); const out = []; let ln = ''; for (const x of t.split(/\s+/)) { const tl = ln ? ln + ' ' + x : x; if (ln && g.measureText(tl).width > maxW) { out.push(ln); ln = x; } else ln = tl; } if (ln) out.push(ln); return out; };
+  const TL = .78; // titles in capitals: no descenders, so the lines can nearly touch
+  const fit = (t, w, h) => { const key = `${t}|${w}|${h}|${b}`; if (!FIT.has(key)) { if (FIT.size > 200) FIT.clear(); FIT.set(key, fit0(t, w, h)); } return FIT.get(key); };
+  const fit0 = (t, w, h) => { for (let n = 24; n > 1; n--) { const ls = wrap(t, n * b, 700, w); if ((ls.length * TL + (1 - TL)) * n * b <= h && ls.every(l => g.measureText(l).width <= w)) return [ls, n * b]; } return [wrap(t, b, 700, w), b]; };
+
+  const title = posterTitle().replace(/\s+/g, ' ');
+  const long = title.split(' ').length > 5, hasText = pre.els.some(e => e[0] === 'text');
+  const hz = $('rHz').textContent, mode = (curMode || '—').replace(':', '/'), mat = MAT[S.mat].name, plate = S.shape === 'circle' ? 'round' : 'square';
+  const now = new Date(), date = now.toLocaleDateString('en-GB').replace(/\//g, '.'), time = now.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+  const about = `The shape of this sound, drawn by ${mat.toLowerCase()} on a ${plate} plate vibrating at ${hz}. Where the plate stands still, the grains come to rest.`;
+  const info = {
+    brand: ['Vybra', S.subt || 'Sound study'], about: [about], figure: ['Chladni figure', `Mode ${mode}`],
+    data: [`${hz} · ${noteName()}`, `Timbre ${$('rTim').textContent}`, `Duration ${dur()}`], date: [date, time], credits: [mat, `${plate} plate`],
+  };
+  const big = { title: (long && hasText ? `Chladni figure ${mode}` : title).toUpperCase(), num: mode, hz: hz.toUpperCase() };
+
+  // text over the image gets a soft shade of the paper colour behind it (a blurred shadow, drawn everywhere)
+  const shadeBehind = (x, y, w, h, a) => {
+    if (x > ir.x + ir.w || x + w < ir.x || y > ir.y + ir.h || y + h < ir.y) return;
+    g.save(); g.shadowColor = `rgba(${bgc},${a})`; g.shadowBlur = 5 * b; g.shadowOffsetX = PW * 3; g.fillStyle = '#000';
+    g.fillRect(x - b - PW * 3, y - b, w + 2 * b, h + 2 * b); g.restore();
+  };
+  const lay = []; // measure everything first, so the shades go under all the type
+  for (const [kind, c0, r0, cs = 1, rs = 1, fl = ''] of pre.els) {
+    const q = box(c0, r0, cs, rs), vert = fl.includes('v'), W = vert ? q.h : q.w, H = vert ? q.w : q.h;
+    let lines, px, lead, w;
+    if (kind in big) { [lines, px] = fit(big[kind], W, H); lead = TL * px; w = 700; }
+    else if (kind === 'text') { px = 1.9 * b; lead = 2 * b; w = 600; lines = wrap(long ? title : about, px, w, W - b); }
+    else { px = .93 * b; lead = b; w = 600; lines = info[kind].flatMap(l => wrap(l, px, w, W)); }
+    const th = (lines.length - 1) * lead + .72 * px, top = fl.includes('b') ? H - th : 0;
+    lay.push({ q, vert, W, H, lines, px, lead, w, top, th, right: fl.includes('r') });
+    if (!vert) shadeBehind(q.x, q.y + top, q.w, th, kind in big ? .35 : .5);
+    else shadeBehind(q.x + top, q.y, th, q.h, .35);
+  }
+  g.fillStyle = ink;
+  for (const { q, vert, W, lines, px, lead, w, top, right } of lay) {
+    g.save();
+    if (vert) { g.translate(q.x, q.y + q.h); g.rotate(-Math.PI / 2); } else g.translate(q.x, q.y);
+    setF(px, w); g.textAlign = right ? 'right' : 'left';
+    lines.forEach((l, i) => g.fillText(l, right ? W : 0, top + .72 * px + i * lead));
+    g.restore();
+  }
+  return title;
+}
+async function makePoster() {
+  $('poster').disabled = true; say('Composing the poster…');
+  await Promise.all(['500', '600', '700'].map(w => document.fonts.load(`${w} 64px "Familjen Grotesk"`)));
+  const c = document.createElement('canvas'), title = composePoster(c), PW = c.width, PH = c.height;
+  c.toBlob(b => saveFile(b, `vybra-${slug(title)}.png`)
+    .then(() => say(`Poster saved (${PW}×${PH}).`), e => say('Poster not saved' + (e?.code === 'declined' ? '.' : ': ' + (e?.message || e)), e?.code !== 'declined'))
+    .finally(() => $('poster').disabled = false), 'image/png');
+}
+
+/* ---------------- UI wiring */
+function pill(t, cls = '') { $('pill').textContent = t; $('pill').className = cls; }
+function say(t, err) { $('msg').textContent = t; $('msg').className = err ? 'err' : ''; }
+function setR(el, v) { el.value = v; el.style.setProperty('--p', (el.value - el.min) / (el.max - el.min) * 100 + '%'); }
+function segSync() {
+  for (const [id, key] of [['srcSeg', 'src'], ['shapeSeg', 'shape'], ['matSeg', 'mat']])
+    for (const b of $(id).children) { b.classList.toggle('on', b.dataset.v === S[key]); b.setAttribute('aria-pressed', b.dataset.v === S[key]); }
+  $('frame').classList.toggle('round', S.shape === 'circle');
+}
+const STYLE = ['soft', 'noise', 'zoom', 'flow', 'smear'], showPoster = () => { if (view === 'plate' && !recorder) setView('poster'); };
+const outs = { zoom: () => S.zoom + '%', flow: () => S.flow + '%', smear: () => S.smear + '%', soft: () => S.soft + '%', noise: () => S.noise + '%', sens: () => S.sens + '%', cx: () => S.cx + '%', iner: () => S.iner + '%', count: () => S.count + 'k', tone: () => toneHz() + ' Hz' };
+for (const k of Object.keys(outs)) {
+  setR($(k), S[k]); $(k + 'V').textContent = outs[k]();
+  $(k).addEventListener('input', e => {
+    S[k] = +e.target.value; setR(e.target, S[k]); $(k + 'V').textContent = outs[k](); dirty = true; save();
+    if (k === 'count') scatter();
+    if (STYLE.includes(k)) showPoster();
+    if (k === 'tone' && osc) osc.frequency.setTargetAtTime(toneHz(), ac.currentTime, .05);
+  });
+}
+$('srcSeg').onclick = e => { const v = e.target.dataset?.v; if (v) setSource(v); };
+$('shapeSeg').onclick = e => { const v = e.target.dataset?.v; if (!v || v === S.shape) return; S.shape = v; W = new Float32Array(modes().length); curMode = ''; scatter(); segSync(); save(); };
+$('matSeg').onclick = e => { const v = e.target.dataset?.v; if (!v) return; Object.assign(S, { mat: v, plate: MAT[v].plate, grain: MAT[v].grain }); $('cPlate').value = S.plate; $('cGrain').value = S.grain; segSync(); mapSync(); dirty = true; save(); };
+$('cPlate').value = S.plate; $('cGrain').value = S.grain;
+function mapSync() {
+  for (const b of $('mapSeg').children) {
+    const st = MAPS[b.dataset.v].c || [S.plate, S.grain];
+    b.style.background = `linear-gradient(90deg, ${st.join(', ')})`;
+    b.classList.toggle('on', b.dataset.v === S.map); b.setAttribute('aria-pressed', b.dataset.v === S.map);
+  }
+  $('mapV').textContent = MAPS[S.map].name;
+  $('colorsRow').hidden = S.map !== 'originale'; // material colours only matter for the original map
+}
+$('mapSeg').innerHTML = Object.entries(MAPS).map(([k, v]) => `<button data-v="${k}" aria-label="${v.name}" title="${v.name}"></button>`).join('');
+$('mapSeg').onclick = e => { const v = e.target.dataset?.v; if (!v) return; S.map = v; mapSync(); showPoster(); dirty = true; save(); };
+mapSync();
+$('cPlate').oninput = e => { S.plate = e.target.value; dirty = true; mapSync(); save(); };
+$('cGrain').oninput = e => { S.grain = e.target.value; dirty = true; mapSync(); save(); };
+$('freeze').onchange = e => frozen = e.target.checked;
+$('transcribe').checked = !!S.transcribe && !!SR;
+$('transcribe').disabled = !SR;
+if (!SR) $('heard').textContent = 'This browser cannot transcribe speech: use Chrome or Safari.';
+$('transcribe').onchange = e => { S.transcribe = e.target.checked; save(); if (S.transcribe && S.src === 'mic') startRec(); else { stopRec(); $('heard').textContent = ''; } };
+for (const k of ['title', 'subt']) { $(k).value = S[k]; $(k).oninput = e => { S[k] = e.target.value; dirty = true; save(); }; }
+if (!(S.fmt in FMT)) S.fmt = 'a';
+$('fmt').value = S.fmt; $('fmt').onchange = e => { S.fmt = e.target.value; dirty = true; save(); };
+// a preset sets the grid composition and a matching look; the style sliders stay free to change afterwards
+$('preset').innerHTML = PRESETS.map((p, i) => `<option value="${i}">${String(i + 1).padStart(2, '0')} · ${p.name}</option>`).join('');
+$('preset').value = S.preset in PRESETS ? S.preset : 0;
+$('viewSeg').onclick = e => { const v = e.target.dataset?.v; if (v) setView(v); };
+$('preset').onchange = e => {
+  const p = PRESETS[S.preset = +e.target.value]; Object.assign(S, p.style);
+  for (const k of STYLE) { setR($(k), S[k]); $(k + 'V').textContent = outs[k](); }
+  mapSync(); showPoster(); dirty = true; save();
+};
+$('fileBtn').onclick = () => $('file').click();
+$('file').onchange = e => loadFile(e.target.files[0]);
+$('play').onclick = () => audio && (audio.paused ? (ac.resume(), audio.play()) : audio.pause());
+$('seek').oninput = e => { if (audio?.duration) audio.currentTime = e.target.value / 1000 * audio.duration; setR(e.target, e.target.value); };
+function resetPlate() {
+  W.fill(0); builtW = null; U.fill(0); A.fill(0); fieldDirty = true; curMode = ''; peakHz = 0; mix = 0; flat = 0; kick = 0; note = cand = -1;
+  $('rHz').textContent = '—'; scatter(); say('Plate cleared: the next figure starts from scratch.');
+}
+$('reset').onclick = resetPlate;
+// video: the live poster at half print size (1080 px wide for social formats), with the sound that drives it
+let recDest = null, recTimer = 0;
+const slug = t => t.toLowerCase().replace(/[^a-z0-9àèéìòù]+/gi, '-').replace(/^-|-$/g, '');
+function setView(v) {
+  view = v; $('frame').hidden = v !== 'plate'; pv.hidden = v === 'plate'; dirty = true;
+  for (const b of $('viewSeg').children) b.classList.toggle('on', b.dataset.v === v);
+}
+function startRecording() {
+  if (!window.MediaRecorder || !pv.captureStream) return say('This browser cannot record video.', true);
+  const type = ['video/mp4;codecs=avc1.640028,mp4a.40.2', 'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm'].find(t => MediaRecorder.isTypeSupported(t));
+  setView('poster'); composePoster(pv, .5, 1024);
+  const stream = pv.captureStream(30);
+  if (ac) { recDest ||= ac.createMediaStreamDestination(); analyser.connect(recDest); recDest.stream.getAudioTracks().forEach(t => stream.addTrack(t)); }
+  const chunks = [], t0 = Date.now(), title = posterTitle();
+  recorder = new MediaRecorder(stream, { mimeType: type, videoBitsPerSecond: 16e6 });
+  recorder.ondataavailable = e => e.data.size && chunks.push(e.data);
+  recorder.onstop = () => {
+    const blob = new Blob(chunks, { type: recorder.mimeType }), secs = Math.round((Date.now() - t0) / 1000), size = `${pv.width}×${pv.height}`;
+    saveFile(blob, `vybra-${slug(title)}.${blob.type.includes('mp4') ? 'mp4' : 'webm'}`)
+      .then(() => say(`Video saved (${size}, ${secs} s).`), e => say('Video not saved' + (e?.code === 'declined' ? '.' : ': ' + (e?.message || e)), e?.code !== 'declined'));
+    if (ac) try { analyser.disconnect(recDest); } catch { }
+    recorder = null; $('fmt').disabled = $('viewSeg').inert = false; $('recBtn').classList.remove('on'); $('recBtn').textContent = 'Record';
+    dirty = true;
+  };
+  recorder.start(1000);
+  $('fmt').disabled = $('viewSeg').inert = true; $('recBtn').classList.add('on'); say('');
+  const tick = () => { const s = Math.floor((Date.now() - t0) / 1000); $('recBtn').textContent = `Stop · ${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; if (s >= 300) recorder.stop(); };
+  tick(); clearInterval(recTimer); recTimer = setInterval(() => recorder ? tick() : clearInterval(recTimer), 500);
+}
+$('recBtn').onclick = () => recorder ? recorder.stop() : startRecording();
+$('poster').onclick = () => makePoster().catch(e => { $('poster').disabled = false; say('Poster error: ' + e.message, true); });
+const st = $('stage'), fr = $('frame');
+st.addEventListener('dragover', e => { e.preventDefault(); fr.classList.add('drag'); });
+st.addEventListener('dragleave', () => fr.classList.remove('drag'));
+st.addEventListener('drop', e => { e.preventDefault(); fr.classList.remove('drag'); loadFile(e.dataTransfer.files[0]); });
+document.addEventListener('keydown', e => {
+  if (e.target !== document.body || e.metaKey || e.ctrlKey) return; // never while typing a title
+  if (e.code === 'Space' && audio && S.src === 'file') { e.preventDefault(); $('play').click(); }
+  if (e.code === 'KeyR') resetPlate();
+});
+
+segSync(); scatter(); requestAnimationFrame(frame);
+</script>
+</body></html>
