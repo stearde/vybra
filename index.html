@@ -399,7 +399,7 @@ const CI = [];
 for (let n = 0; n <= 9; n++) for (let m = 1; m <= 9; m++) CI.push([n, m, (m + n / 2) ** 2]);
 CI.sort((a, b) => a[2] - b[2]);
 const COS = [];
-for (let n = 0; n <= 16; n++) { const a = COS[n] = new Float32Array(G); for (let i = 0; i < G; i++) a[i] = Math.cos(n * Math.PI * i / G1); }
+for (let n = 0; n <= 48; n++) { const a = COS[n] = new Float32Array(G); for (let i = 0; i < G; i++) a[i] = Math.cos(n * Math.PI * i / G1); }
 const TH = new Float32Array(G * G), RR = new Float32Array(G * G);
 for (let j = 0; j < G; j++) for (let i = 0; i < G; i++) { const x = i / G1 * 2 - 1, y = j / G1 * 2 - 1; TH[j * G + i] = Math.atan2(y, x); RR[j * G + i] = Math.hypot(x, y); }
 const memo = {};
@@ -407,7 +407,17 @@ const tab = (key, f) => memo[key] || (memo[key] = (() => { const t = new Float32
 const angC = n => tab('c' + n, c => Math.cos(n * TH[c])), angS = n => tab('s' + n, c => Math.sin(n * TH[c]));
 // n=0 → antinode in the centre, n>0 → node in the centre; m interior nodal circles either way
 const rad = (n, m) => tab('r' + (n ? 1 : 0) + m, c => n ? Math.sin((m + .5) * Math.PI * RR[c]) : Math.cos(m * Math.PI * RR[c]));
-const modes = () => S.shape === 'circle' ? CI : SQ;
+// rectangular plate (an LED wall): width RA × height 1, set by the host through setAspect(); cos(nπx/RA)cos(mπy), eigenvalue (n/RA)²+m².
+// Same range of eigenvalues as the square, so a note draws lines just as dense; the plate is only wider
+let RA = 1, RE = [];
+const ra = () => S.shape === 'circle' ? 1 : RA;
+function setAspect(r) {
+  r = Math.round(r * 100) / 100; if (r === RA) return;
+  RA = r; RE = [];
+  if (r !== 1) { for (let n = 0; n <= 48; n++) for (let m = 0; m <= 16; m++) { const q = (n / r) ** 2 + m * m; if (q >= 5 && q <= 512) RE.push([n, m, q]); } RE.sort((a, b) => a[2] - b[2]); }
+  W = new Float32Array(modes().length); builtW = null; curMode = ''; dirty = true;
+}
+const modes = () => S.shape === 'circle' ? CI : ra() !== 1 ? RE : SQ;
 
 const U = new Float32Array(G * G), A = new Float32Array(G * G); // A = |U|: grains slide down it towards the nodal lines
 let KE = 10; // effective wave number of the current figure: sets grain speed so simple and dense figures form equally fast
@@ -416,8 +426,8 @@ let builtW = null, builtShape = '', builtMix = 0;
 let mix = 0, flat = 0, kick = 0; // timbre (brightness 0–1), noisiness 0–1, attack 0–1
 function buildField() {
   // a steady sound converges to the same weights: reuse the field instead of recomputing it
-  if (builtW && builtShape === S.shape && Math.abs(mix - builtMix) < .01 && builtW.length === W.length && W.every((w, k) => Math.abs(w - builtW[k]) < .002)) return;
-  builtW = W.slice(); builtShape = S.shape; builtMix = mix;
+  if (builtW && builtShape === S.shape + ra() && Math.abs(mix - builtMix) < .01 && builtW.length === W.length && W.every((w, k) => Math.abs(w - builtW[k]) < .002)) return;
+  builtW = W.slice(); builtShape = S.shape + ra(); builtMix = mix;
   U.fill(0);
   const list = modes(), act = [];
   for (let k = 0; k < list.length; k++) if (W[k] >= .01) act.push(k);
@@ -428,6 +438,10 @@ function buildField() {
       // timbre turns each mode by a different angle and slides its nodal circles outwards: same notes, brighter sound → another figure
       const ph = mix * Math.PI * (k % 3 + 1) / Math.max(1, n), cp = w * Math.cos(ph), sp = w * Math.sin(ph), ca = angC(n), sa = angS(n), r0 = rad(n, m), r1 = rad(n, m + 1), t1 = mix * .85, t0 = 1 - t1;
       for (let c = 0; c < G * G; c++) U[c] += (cp * ca[c] + sp * sa[c]) * (t0 * r0[c] + t1 * r1[c]);
+    } else if (ra() !== 1) {
+      // no degenerate twin on a rectangle: timbre mixes in the neighbouring mode instead
+      const [n2, m2] = list[Math.min(list.length - 1, k ^ 1)], a = COS[n], b = COS[m], a2 = COS[n2], b2 = COS[m2], s = (k % 2 ? 1 : -1) * Math.cos(2 * Math.PI * mix);
+      for (let j = 0; j < G; j++) { const bj = w * b[j], b2j = w * s * b2[j], r = j * G; for (let i = 0; i < G; i++) U[r + i] += a[i] * bj + a2[i] * b2j; }
     } else {
       // timbre sets how the two degenerate halves of the mode combine: dark sound → classic ±, bright → crossed grids
       const a = COS[n], b = COS[m], s = (k % 2 ? 1 : -1) * Math.cos(2 * Math.PI * mix);
@@ -437,8 +451,8 @@ function buildField() {
   let mx = 0; for (let c = 0; c < G * G; c++) mx = Math.max(mx, Math.abs(U[c]));
   const inv = mx ? 1 / mx : 0;
   for (let c = 0; c < G * G; c++) { U[c] *= inv; A[c] = Math.abs(U[c]); }
-  let gg = 0, uu = 0;
-  for (let j = 1; j < G1; j += 3) for (let i = 1, c = j * G + 1; i < G1; i += 3, c += 3) { const dx = U[c + 1] - U[c - 1], dy = U[c + G] - U[c - G]; gg += dx * dx + dy * dy; uu += U[c] * U[c]; }
+  let gg = 0, uu = 0; const ix = 1 / ra(); // gradients in plate units: the field grid is stretched RA× across
+  for (let j = 1; j < G1; j += 3) for (let i = 1, c = j * G + 1; i < G1; i += 3, c += 3) { const dx = (U[c + 1] - U[c - 1]) * ix, dy = U[c + G] - U[c - G]; gg += dx * dx + dy * dy; uu += U[c] * U[c]; }
   KE = uu ? Math.max(3, Math.sqrt(gg / uu) * G1 * .5) : 10;
   fieldDirty = true;
 }
@@ -455,21 +469,28 @@ void main() { vec2 p = vec2((gl_VertexID << 1) & 2, gl_VertexID & 2); v = vec2(p
 const SIM_VS = `#version 300 es
 precision highp float; precision highp int;
 in vec4 aPos; out vec4 vPos;
-uniform highp sampler2D uA; uniform float uD, uJ, uCap, uStick, uRound, uDamp; uniform uint uSeed;
+uniform highp sampler2D uA; uniform float uD, uJ, uCap, uStick, uRound, uDamp, uAs; uniform uint uSeed;
 uint hu(uint x) { x ^= x >> 16; x *= 0x7feb352du; x ^= x >> 15; x *= 0x846ca68bu; x ^= x >> 16; return x; }
 float rn(uint x) { return float(hu(x) >> 8) / 16777216.; }
+float At(vec2 p) { vec2 f = clamp(p, 0., 1.) * 511.; ivec2 i = min(ivec2(f), 510); f -= vec2(i); // |U| between the field's texels
+  return mix(mix(texelFetch(uA, i, 0).r, texelFetch(uA, i + ivec2(1, 0), 0).r, f.x), mix(texelFetch(uA, i + ivec2(0, 1), 0).r, texelFetch(uA, i + 1, 0).r, f.x), f.y); }
 void main() {
   vec2 p = aPos.xy, v = aPos.zw; ivec2 c = ivec2(p * 511. + .5);
   float a = texelFetch(uA, c, 0).r;
   uint s = hu(uint(gl_VertexID) * 3u + uSeed);
   float gx = (texelFetch(uA, ivec2(min(c.x + 1, 511), c.y), 0).r - texelFetch(uA, ivec2(max(c.x - 1, 0), c.y), 0).r) * 255.5;
   float gy = (texelFetch(uA, ivec2(c.x, min(c.y + 1, 511)), 0).r - texelFetch(uA, ivec2(c.x, max(c.y - 1, 0)), 0).r) * 255.5;
+  if (uAs < 1.) { // a wide plate stretches each texel over several pixels: read the field smoothly, or the lines come out stair-stepped
+    const float e = 1. / 511.;
+    a = At(p); gx = (At(p + vec2(e, 0.)) - At(p - vec2(e, 0.))) * 255.5; gy = (At(p + vec2(0., e)) - At(p - vec2(0., e))) * 255.5;
+  }
+  gx *= uAs; // uAs = 1/width: on a wide plate a texel spans more of it
   // near a nodal line friction wins, but the grain still creeps to the line itself: a wide still zone doesn't pile sand on its two edges
   if (a < uStick) v = v * .35 - vec2(gx, gy) * uD * .15;
   else {
     v = v * uDamp + (vec2(rn(s), rn(s ^ 0x9e3779b9u)) - .5) * a * uJ - vec2(gx, gy) * a * uD;
   }
-  v = clamp(v, -uCap, uCap); p += v;
+  v = clamp(v, -uCap, uCap); p += v * vec2(uAs, 1.);
   if (uRound > .5) { vec2 d = p - .5; float q = dot(d, d); if (q > .249) { vec2 n = d / sqrt(q); p = .5 + n * .499 * (1. - rn(s ^ 0x85ebca6bu) * .01); v -= 1.5 * dot(v, n) * n; } }
   else { if (p.x < 0. || p.x > 1.) v.x = -.5 * v.x; if (p.y < 0. || p.y > 1.) v.y = -.5 * v.y; p = min(1. - abs(1. - abs(p)), vec2(.9999)); }
   vPos = vec4(p, v);
@@ -543,7 +564,6 @@ if (GPU) {
   fieldTex = texture(G, G, gl.R32F, gl.RED, gl.FLOAT, gl.NEAREST);
   glowA = target(texture(256, 256, gl.R16F, gl.RED, gl.HALF_FLOAT, gl.LINEAR)); glowB = target(texture(256, 256, gl.R16F, gl.RED, gl.HALF_FLOAT, gl.LINEAR));
   maxT = target(texture(16, 16, gl.RGBA32F, gl.RGBA, gl.FLOAT, gl.NEAREST));
-  for (const s of [1024, 2048]) densT[s] = target(texture(s, s, gl.R8, gl.RED, gl.UNSIGNED_BYTE, gl.LINEAR));
   tf = gl.createTransformFeedback(); noVao = gl.createVertexArray();
   for (let i = 0; i < 2; i++) { buf[i] = gl.createBuffer(); vao[i] = gl.createVertexArray(); gl.bindVertexArray(vao[i]); gl.bindBuffer(gl.ARRAY_BUFFER, buf[i]); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 4, gl.FLOAT, false, 0, 0); } // x, y, vx, vy
   gl.bindVertexArray(null);
@@ -571,7 +591,7 @@ function step(amp, kick = 0) { // kick: attacks (beats, syllables) make the sand
   gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, fieldTex); gl.uniform1i(u.uA, 0);
   const damp = .8, f = 1 - damp; // damping .8: motion stays smooth, long-run drift and spread match the original model
   gl.uniform1f(u.uDamp, damp); gl.uniform1f(u.uD, f * .3 * mat.mob * amp / (k * k)); gl.uniform1f(u.uJ, f * .35 * mat.mob * (amp + 2.5 * kick) / k); gl.uniform1f(u.uCap, .35 / k);
-  gl.uniform1f(u.uStick, mat.stick * .12); gl.uniform1f(u.uRound, S.shape === 'circle' ? 1 : 0); gl.uniform1ui(u.uSeed, frameSeed = Math.imul(frameSeed, 1664525) + 1013904223 >>> 0);
+  gl.uniform1f(u.uStick, mat.stick * .12); gl.uniform1f(u.uRound, S.shape === 'circle' ? 1 : 0); gl.uniform1f(u.uAs, 1 / ra()); gl.uniform1ui(u.uSeed, frameSeed = Math.imul(frameSeed, 1664525) + 1013904223 >>> 0);
   gl.bindBuffer(gl.ARRAY_BUFFER, null); // a buffer written by transform feedback may not be bound anywhere else
   gl.bindVertexArray(vao[cur]);
   gl.bindTransformFeedback(gl.TRANSFORM_FEEDBACK, tf); gl.bindBufferBase(gl.TRANSFORM_FEEDBACK_BUFFER, 0, buf[1 - cur]);
@@ -611,15 +631,16 @@ function flowStep() {
   if (mv > 1e-3 && view === 'poster') dirty = true;
 }
 let gmx = 0, gAge = 0, grainT = 0, glowAmp = 0;
-// draws the plate (P px across) covering a W×H image on glc; look: { st, soft, noise, zoom, flow, smear, ds } (0–1 except zoom), exact = fresh glow peak (print)
+// draws the plate (P px high, RA×P wide) covering a W×H image on glc; look: { st, soft, noise, zoom, flow, smear, ds } (0–1 except zoom), exact = fresh glow peak (print)
 function drawGPU(W, H, P, look, exact = false) {
   if (!GPU) return;
   if (glc.width !== W || glc.height !== H) { glc.width = W; glc.height = H; }
-  const { ds } = look, D = densT[ds];
+  const { ds } = look, dh = Math.max(64, Math.round(ds / ra())), dk = ds + 'x' + dh;
+  const D = densT[dk] ||= target(texture(ds, dh, gl.R8, gl.RED, gl.UNSIGNED_BYTE, gl.LINEAR)); // one texel per grain-width either way
   gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE);
   // grains → grains per pixel (8 bit: tone is flat long before 255)
   gl.useProgram(P_SPLAT.p); gl.bindVertexArray(vao[cur]);
-  gl.bindFramebuffer(gl.FRAMEBUFFER, D.f); gl.viewport(0, 0, ds, ds); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, D.f); gl.viewport(0, 0, ds, dh); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
   gl.uniform1f(P_SPLAT.u.uPS, ds / 1024); gl.uniform1f(P_SPLAT.u.uW, 1 / 255); gl.drawArrays(gl.POINTS, 0, N);
   let gk = 0;
   if (look.soft > .01) { // glow: grains on a coarse grid, gaussian blurred, normalised by its (slowly followed) peak
@@ -628,7 +649,7 @@ function drawGPU(W, H, P, look, exact = false) {
     gl.disable(gl.BLEND); gl.bindVertexArray(noVao);
     const sg = Math.max(1, look.soft * 256 * .045);
     gl.useProgram(P_BLUR.p); gl.activeTexture(gl.TEXTURE0); gl.uniform1i(P_BLUR.u.uT, 0);
-    for (const [src, dst, dir, s] of [[glowA, glowB, [1, 0], sg * (1 + 3 * look.smear)], [glowB, glowA, [0, 1], sg * (1 - .6 * look.smear)]]) {
+    for (const [src, dst, dir, s] of [[glowA, glowB, [1, 0], sg * (1 + 3 * look.smear) / ra()], [glowB, glowA, [0, 1], sg * (1 - .6 * look.smear)]]) {
       gl.bindFramebuffer(gl.FRAMEBUFFER, dst.f); gl.bindTexture(gl.TEXTURE_2D, src.t); gl.uniform2f(P_BLUR.u.uDir, ...dir); gl.uniform1f(P_BLUR.u.uS, Math.max(.6, s)); gl.drawArrays(gl.TRIANGLES, 0, 3);
     }
     if (exact || !gmx || ++gAge >= 6) { // reading back stalls the GPU a moment: only now and then
@@ -647,7 +668,7 @@ function drawGPU(W, H, P, look, exact = false) {
   if (!lt) { lt = texture(256, 1, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, gl.LINEAR); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, 256, 1, gl.RGBA, gl.UNSIGNED_BYTE, mapLUT(look.st)); lutT.set(key, lt); }
   [[D.t, 'uD'], [glowA.t, 'uG'], [lt, 'uL']].forEach(([t, n], i) => { gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, t); gl.uniform1i(u[n], i); });
   const Z = look.zoom;
-  gl.uniform2f(u.uView, W / P / Z, H / P / Z); gl.uniform4f(u.uPh, ...wph);
+  gl.uniform2f(u.uView, W / (P * ra()) / Z, H / P / Z); // P = the plate's height in px gl.uniform4f(u.uPh, ...wph);
   gl.uniform1f(u.uFlow, look.flow * .07); gl.uniform1f(u.uSmear, look.smear * .0033);
   gl.uniform1f(u.uSoft, gk); gl.uniform1f(u.uSharp, 1 - .2 * look.soft); gl.uniform1f(u.uNoise, look.noise * .42);
   gl.uniform1f(u.uRelief, look.relief); gl.uniform1f(u.uDs, ds); gl.uniform1f(u.uT, look.still ? 0 : grainT = (grainT + 1) % 997);
