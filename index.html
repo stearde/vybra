@@ -630,7 +630,9 @@ function flowStep() {
   for (let i = 0; i < 4; i++) { wtg[i] += amp * .0025 * (i & 1 ? 1 : -1.3); const d = wtg[i] + mix * .3 * (i & 1 ? 1 : -1) - wph[i]; wph[i] += d * .08; mv = Math.max(mv, Math.abs(d)); }
   if (mv > 1e-3 && view === 'poster') dirty = true;
 }
-let gmx = 0, gAge = 0, grainT = 0, glowAmp = 0;
+let gmx = 0, gAge = 0, grainT = 0, glowAmp = 0, gPbo = null, gFence = null;
+const gPx = new Float32Array(1024);
+const glowPeak = first => { let mx = 0; for (let i = 0; i < 1024; i += 4) mx = Math.max(mx, gPx[i]); if (mx) gmx = first ? mx : gmx + (mx - gmx) * .5; };
 // draws the plate (P px high, RA×P wide) covering a W×H image on glc; look: { st, soft, noise, zoom, flow, smear, ds } (0–1 except zoom), exact = fresh glow peak (print)
 function drawGPU(W, H, P, look, exact = false) {
   if (!GPU) return;
@@ -652,11 +654,21 @@ function drawGPU(W, H, P, look, exact = false) {
     for (const [src, dst, dir, s] of [[glowA, glowB, [1, 0], sg * (1 + 3 * look.smear) / ra()], [glowB, glowA, [0, 1], sg * (1 - .6 * look.smear)]]) {
       gl.bindFramebuffer(gl.FRAMEBUFFER, dst.f); gl.bindTexture(gl.TEXTURE_2D, src.t); gl.uniform2f(P_BLUR.u.uDir, ...dir); gl.uniform1f(P_BLUR.u.uS, Math.max(.6, s)); gl.drawArrays(gl.TRIANGLES, 0, 3);
     }
-    if (exact || !gmx || ++gAge >= 6) { // reading back stalls the GPU a moment: only now and then
+    // the peak asked for a few frames ago has arrived: take it without waiting on the GPU
+    if (gFence && gl.getSyncParameter(gFence, gl.SYNC_STATUS) === gl.SIGNALED) {
+      gl.bindBuffer(gl.PIXEL_PACK_BUFFER, gPbo); gl.getBufferSubData(gl.PIXEL_PACK_BUFFER, 0, gPx); gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null);
+      gl.deleteSync(gFence); gFence = null; glowPeak(false);
+    }
+    if (exact || !gmx || (!gFence && ++gAge >= 6)) {
       gAge = 0; gl.useProgram(P_MAX.p); gl.bindFramebuffer(gl.FRAMEBUFFER, maxT.f); gl.viewport(0, 0, 16, 16); gl.bindTexture(gl.TEXTURE_2D, glowA.t); gl.uniform1i(P_MAX.u.uT, 0); gl.drawArrays(gl.TRIANGLES, 0, 3);
-      const px = new Float32Array(1024); gl.readPixels(0, 0, 16, 16, gl.RGBA, gl.FLOAT, px);
-      let mx = 0; for (let i = 0; i < 1024; i += 4) mx = Math.max(mx, px[i]);
-      if (mx) gmx = exact || !gmx ? mx : gmx + (mx - gmx) * .5;
+      // a print (or the first glow) waits for the exact peak; live frames read it into a buffer and pick it up when it is ready,
+      // since a direct read waits for everything queued before it (with a video output, that is a whole frame's copy)
+      if (exact || !gmx) { gl.readPixels(0, 0, 16, 16, gl.RGBA, gl.FLOAT, gPx); glowPeak(true); }
+      else {
+        if (!gPbo) { gPbo = gl.createBuffer(); gl.bindBuffer(gl.PIXEL_PACK_BUFFER, gPbo); gl.bufferData(gl.PIXEL_PACK_BUFFER, 4096, gl.STREAM_READ); }
+        gl.bindBuffer(gl.PIXEL_PACK_BUFFER, gPbo); gl.readPixels(0, 0, 16, 16, gl.RGBA, gl.FLOAT, 0); gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null);
+        gFence = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
+      }
     }
     glowAmp += (amp - glowAmp) * .25;
     gk = gmx ? 1.3 * look.soft * (look.still ? 1 : .7 + .45 * Math.min(1, glowAmp)) / gmx : 0; // the glow breathes with the sound
