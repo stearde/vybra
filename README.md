@@ -12,6 +12,10 @@ Vybra turns sound into Chladni figures. Music, your voice or a test tone shakes 
 - **Posters:** 20 layouts on a Müller-Brockmann grid, with colour maps, glow, grain and flow. Export as PNG in print (A-series), Instagram, Story, square or widescreen format.
 - **Video:** record the live poster with its sound, as MP4 or WebM.
 
+## On an LED wall
+
+**[Vybra Stage](https://stearde.github.io/vybra/stage/)** is the Mac app for DJ sets: it listens to the mixer and drives the wall, Resolume or MadMapper live.
+
 ## Run it locally
 
 It is a single HTML file with no build step and no dependencies. Serve the folder and open it:
