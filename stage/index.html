@@ -20,7 +20,10 @@ a { color: #fff; }
 :focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
 main { max-width: 760px; margin: 0 auto; padding: 48px 24px 64px; }
 .top { display: flex; align-items: center; gap: 12px; margin-bottom: 56px; font-size: 14px; color: var(--c-sec); }
-.top a { color: var(--c-sec); text-decoration: none; margin-left: auto; } .top a:hover { color: #fff; }
+.lang { display: flex; gap: 2px; margin-left: auto; padding: 3px; border-radius: 99px; background: var(--incasso); box-shadow: var(--incasso-ombra); }
+.lang button { border: 0; background: none; cursor: pointer; font: 600 12px/1 "Familjen Grotesk", sans-serif; letter-spacing: .08em; color: var(--c-muted); padding: 6px 10px; border-radius: 99px; }
+.lang button.on { color: #fff; background: var(--rilievo); box-shadow: var(--rilievo-ombra); }
+.top a { color: var(--c-sec); text-decoration: none; margin-left: 16px; } .top a:hover { color: #fff; }
 .logo { width: 40px; height: 40px; flex: none; border-radius: 12px; display: grid; place-items: center; color: #0a0a0b; background: var(--chrome); box-shadow: inset 0 0 0 1px #ffffff8c, 0 8px 18px -8px #000; }
 h1 { font-size: clamp(56px, 12vw, 104px); line-height: .78; letter-spacing: -.05em; font-weight: 700; text-transform: uppercase; color: #fff; }
 .lead { font-size: 20px; line-height: 1.35; letter-spacing: -.01em; color: var(--c-sec); max-width: 34em; margin: 28px 0 36px; }
@@ -48,27 +51,28 @@ footer { margin-top: 56px; font-size: 14px; color: var(--c-muted); } footer a { 
   <div class="top">
     <div class="logo" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M2 12c2.5-6 4.5-6 7 0s4.5 6 7 0 4.5-6 6 0"/></svg></div>
     Vybra Stage
-    <a href="../">Vybra in the browser →</a>
+    <div class="lang" role="group" aria-label="Language"><button data-l="en">EN</button><button data-l="it">IT</button></div>
+    <a href="../" data-k="web">Vybra in the browser →</a>
   </div>
 
   <h1>Vybra<br>Stage</h1>
-  <p class="lead">Chladni figures from the DJ's mix, live on the LED wall. It listens to the mixer, follows the notes and the kick, and lands its changes on the beat with Ableton Link. Output to a second display or to Resolume, MadMapper and VDMX over Syphon.</p>
+  <p class="lead" data-k="lead">Chladni figures from the DJ's mix, live on the LED wall. It listens to the mixer, follows the notes and the kick, and lands its changes on the beat with Ableton Link. Output to a second display or to Resolume, MadMapper and VDMX over Syphon.</p>
 
   <a class="btn" id="dl" href="https://github.com/stearde/vybra-stage/releases/latest/download/Vybra-Stage-mac-arm64.dmg">
     <svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v12M6 11l6 6 6-6M5 20h14"/></svg>
-    Download for Mac</a>
-  <div class="meta">Free · Mac with Apple silicon (M1 or later) · <span id="ver">latest version</span></div>
-  <div class="note" id="notMac" hidden>Vybra Stage is a Mac app: open this page on your Mac to install it.</div>
+    <span data-k="dl">Download for Mac</span></a>
+  <div class="meta"><span data-k="meta">Free · Mac with Apple silicon (M1 or later)</span> · <span id="ver">latest version</span></div>
+  <div class="note" id="notMac" data-k="notMac" hidden>Vybra Stage is a Mac app: open this page on your Mac to install it.</div>
 
   <section class="card">
-    <h2>Easiest: one line in Terminal</h2>
-    <p>No warnings from macOS. Open <b>Terminal</b> (Applications › Utilities), paste this line and press Return. It installs Vybra Stage in Applications and opens it. Run it again any time to update.</p>
+    <h2 data-k="h1">Easiest: one line in Terminal</h2>
+    <p data-k="p1">No warnings from macOS. Open <b>Terminal</b> (Applications › Utilities), paste this line and press Return. It installs Vybra Stage in Applications and opens it. Run it again any time to update.</p>
     <div class="cmd"><code id="line">curl -fsSL https://raw.githubusercontent.com/stearde/vybra-stage/main/scripts/install.sh | bash</code><button class="copy" id="copy">Copy</button></div>
   </section>
 
   <section class="card">
-    <h2>Or with the download above</h2>
-    <ol>
+    <h2 data-k="h2">Or with the download above</h2>
+    <ol data-k="steps">
       <li>Open the downloaded <b>Vybra-Stage-mac-arm64.dmg</b> and drag Vybra Stage onto <b>Applications</b>.</li>
       <li>The app is not notarized by Apple, so the first time macOS refuses to open it. Right-click it in Applications › <b>Open</b> › <b>Open</b>.</li>
       <li>If there is no Open button: go to System Settings › Privacy &amp; Security, scroll down and press <b>Open Anyway</b>. From then on it opens normally.</li>
@@ -76,23 +80,55 @@ footer { margin-top: 56px; font-size: 14px; color: var(--c-muted); } footer a { 
   </section>
 
   <div class="grid">
-    <div><b>First launch</b><span>Pick English or Italian, allow the microphone (it hears the mixer through it) and the local network (for Link). A short tour shows the controls.</span></div>
-    <div><b>Visuals</b><span>Sand, particles, nebula, 3D models, mosaic and video, with presets on keys 1–8 and visuals on ⌘1–6.</span></div>
-    <div><b>On the wall</b><span>⌘E opens the output on the LED processor's display; plug it in mid-set and the picture moves there.</span></div>
+    <div><b data-k="g1">First launch</b><span data-k="g1t">Pick English or Italian, allow the microphone (it hears the mixer through it) and the local network (for Link). A short tour shows the controls.</span></div>
+    <div><b data-k="g2">Visuals</b><span data-k="g2t">Sand, particles, nebula, 3D models, mosaic and video, with presets on keys 1–8 and visuals on ⌘1–6.</span></div>
+    <div><b data-k="g3">On the wall</b><span data-k="g3t">⌘E opens the output on the LED processor's display; plug it in mid-set and the picture moves there.</span></div>
   </div>
 
-  <footer><a href="https://github.com/stearde/vybra-stage">Source, all versions and the zip</a> · <a href="https://github.com/stearde/vybra-stage/releases">Release notes</a></footer>
+  <footer data-k="foot"><a href="https://github.com/stearde/vybra-stage">Source, all versions and the zip</a> · <a href="https://github.com/stearde/vybra-stage/releases">Release notes</a></footer>
 </main>
 <script>
 const $ = id => document.getElementById(id);
+// Italian; English is the markup itself
+const IT = {
+  title: 'Vybra Stage per Mac',
+  web: 'Vybra nel browser →',
+  lead: 'Figure di Chladni dal mix del DJ, dal vivo sul ledwall. Ascolta il mixer, segue le note e la cassa, e cambia a tempo con Ableton Link. Esce su un secondo schermo o verso Resolume, MadMapper e VDMX via Syphon.',
+  dl: 'Scarica per Mac',
+  meta: 'Gratis · Mac con chip Apple (M1 o successivi)',
+  notMac: 'Vybra Stage è un’app per Mac: apri questa pagina sul tuo Mac per installarla.',
+  h1: 'Il modo più facile: una riga nel Terminale',
+  p1: 'Nessun avviso di macOS. Apri <b>Terminale</b> (Applicazioni › Utility), incolla questa riga e premi Invio. Installa Vybra Stage in Applicazioni e lo apre. Rilanciala quando vuoi per aggiornare.',
+  h2: 'Oppure con il download qui sopra',
+  steps: '<li>Apri il file scaricato <b>Vybra-Stage-mac-arm64.dmg</b> e trascina Vybra Stage su <b>Applicazioni</b>.</li><li>L’app non è autenticata da Apple, quindi la prima volta macOS non la apre. Fai clic destro sull’app in Applicazioni › <b>Apri</b> › <b>Apri</b>.</li><li>Se non c’è il pulsante Apri: vai in Impostazioni di Sistema › Privacy e sicurezza, scorri in basso e premi <b>Apri comunque</b>. Da lì in poi si apre normalmente.</li>',
+  g1: 'Primo avvio', g1t: 'Scegli italiano o inglese, consenti il microfono (sente il mixer da lì) e la rete locale (per Link). Un breve tour mostra i comandi.',
+  g2: 'Visual', g2t: 'Sabbia, particelle, nebulosa, modelli 3D, mosaico e video, con i preset sui tasti 1–8 e i visual su ⌘1–6.',
+  g3: 'Sul ledwall', g3t: '⌘E apre l’uscita sullo schermo del processore del ledwall; collegalo a set iniziato e l’immagine si sposta lì.',
+  foot: '<a href="https://github.com/stearde/vybra-stage">Codice, tutte le versioni e lo zip</a> · <a href="https://github.com/stearde/vybra-stage/releases">Note di versione</a>',
+  copy: 'Copia', copied: 'Copiato', press: 'Premi ⌘C', version: 'versione ', latest: 'ultima versione',
+};
+const EN = { title: document.title, copy: 'Copy', copied: 'Copied', press: 'Press ⌘C', version: 'version ', latest: 'latest version' };
+document.querySelectorAll('[data-k]').forEach(el => EN[el.dataset.k] = el.innerHTML);
+let L = EN, tag = '';
+const setLang = l => {
+  L = l === 'it' ? IT : EN; document.documentElement.lang = l; document.title = L.title;
+  document.querySelectorAll('[data-k]').forEach(el => el.innerHTML = L[el.dataset.k]);
+  document.querySelectorAll('.lang button').forEach(b => b.classList.toggle('on', b.dataset.l === l));
+  $('copy').textContent = L.copy; $('ver').textContent = tag ? L.version + tag : L.latest;
+  try { localStorage.vybraStageLang = l; } catch {}
+};
+document.querySelectorAll('.lang button').forEach(b => b.onclick = () => setLang(b.dataset.l));
+let saved = null; try { saved = localStorage.vybraStageLang; } catch {}
+const asked = new URLSearchParams(location.search).get('lang');
+setLang(asked === 'it' || asked === 'en' ? asked : saved || (/^it\b/i.test(navigator.language) ? 'it' : 'en'));
 $('copy').onclick = async () => {
-  try { await navigator.clipboard.writeText($('line').textContent); $('copy').textContent = 'Copied'; }
-  catch { getSelection().selectAllChildren($('line')); $('copy').textContent = 'Press ⌘C'; }
-  setTimeout(() => $('copy').textContent = 'Copy', 2000);
+  try { await navigator.clipboard.writeText($('line').textContent); $('copy').textContent = L.copied; }
+  catch { getSelection().selectAllChildren($('line')); $('copy').textContent = L.press; }
+  setTimeout(() => $('copy').textContent = L.copy, 2000);
 };
 // phones and PCs: say it is a Mac app (iPads report "Macintosh" but have touch)
 if (!/Macintosh/.test(navigator.userAgent) || navigator.maxTouchPoints > 1) $('notMac').hidden = false;
 fetch('https://api.github.com/repos/stearde/vybra-stage/releases/latest').then(r => r.ok && r.json())
-  .then(j => { if (j && j.tag_name) $('ver').textContent = 'version ' + j.tag_name.replace(/^v/, ''); }).catch(() => {});
+  .then(j => { if (j && j.tag_name) { tag = j.tag_name.replace(/^v/, ''); $('ver').textContent = L.version + tag; } }).catch(() => {});
 </script>
 </body></html>
