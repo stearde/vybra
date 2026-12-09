@@ -32,6 +32,8 @@ body { background: var(--c-bg); color: var(--c-primary); font: 13px/1.45 "Familj
 main { display: grid; grid-template-columns: 88px minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); gap: 16px 24px; padding: 16px 24px 20px; min-height: 0; }
 header { display: flex; align-items: center; gap: 12px; grid-column: 1 / -1; }
 #viewSeg { margin-left: auto; width: 180px; }
+#langSeg { margin-left: auto; width: 76px; flex: none; } #langSeg + #viewSeg { margin-left: 0; }
+.row #langSeg { margin-left: 0; width: 100%; }
 #stage { grid-column: 2; grid-row: 2; }
 #pview { width: 100cqw; height: 100cqh; object-fit: contain; display: block; filter: drop-shadow(0 24px 40px #000a); }
 #pview[hidden] { display: none; }
@@ -176,7 +178,7 @@ body, aside { overscroll-behavior: contain; }
 @media (max-width: 860px) and (orientation: portrait) {
   main { padding: 10px 16px 8px; gap: 10px; grid-template-rows: auto auto auto; }
   .sub { display: none; }
-  #viewSeg { width: 150px; }
+  #viewSeg { width: 140px; }
   #frame { width: min(100%, 41dvh); padding: 10px; border-radius: 22px; }
   #pview { width: auto; max-width: 100%; height: 41dvh; }
   .readout { grid-row: 3; flex-direction: row; justify-content: space-between; align-items: flex-start; gap: 8px; font-size: 11px; letter-spacing: .06em; }
@@ -201,7 +203,7 @@ body, aside { overscroll-behavior: contain; }
 @media (max-width: 860px) and (orientation: portrait) {
   main { padding: 12px 16px 16px; gap: 14px; }
   .sub { display: none; }                               /* the header keeps name, state and view */
-  #viewSeg { width: 150px; }
+  #viewSeg { width: 140px; }
   .readout { grid-row: 3; flex-direction: row; justify-content: space-between; align-items: flex-start; gap: 8px; font-size: 11px; letter-spacing: .06em; }
   .readout b { font-size: 14px; }
   .meter { width: 56px; margin-top: 5px; }
@@ -219,6 +221,7 @@ body, aside { overscroll-behavior: contain; }
         <h1>Vybra <span id="pill">READY</span></h1>
         <div class="sub">Sound shakes the plate; the sand comes to rest where the plate stands still. <a id="getStage" href="https://stearde.github.io/vybra/stage/" target="_blank" rel="noopener">Vybra Stage for Mac: live on LED walls ↗</a></div>
       </div>
+      <div class="seg" id="langSeg" role="group" aria-label="Language"><button data-v="en">EN</button><button data-v="it">IT</button></div>
       <div class="seg" id="viewSeg" role="group" aria-label="View"><button data-v="plate" class="on">Plate</button><button data-v="poster">Poster</button></div>
     </header>
     <div id="stage">
@@ -366,8 +369,65 @@ body, aside { overscroll-behavior: contain; }
 <script>
 'use strict';
 const $ = id => document.getElementById(id);
-// the Mac app's link speaks Italian to Italian browsers; its page picks the same language
-if (/^it\b/i.test(navigator.language)) $('getStage').textContent = 'Vybra Stage per Mac: dal vivo sui ledwall ↗';
+
+/* ---------------- language: English as written here, or Italian (the browser's language until one is picked).
+   Inside Vybra Stage the page stays English: Stage translates it with its own words */
+const STAGE = location.protocol === 'vybra:';
+let LANG = 'en';
+if (!STAGE) { try { LANG = localStorage.vybraLang; } catch { } if (LANG !== 'it' && LANG !== 'en') LANG = /^it\b/i.test(navigator.language) ? 'it' : 'en'; }
+const IT = {
+  'READY': 'PRONTO', 'Sound shakes the plate; the sand comes to rest where the plate stands still.': 'Il suono fa vibrare la piastra; la sabbia si posa dove la piastra sta ferma.',
+  'Vybra Stage for Mac: live on LED walls ↗': 'Vybra Stage per Mac: dal vivo sui ledwall ↗', 'Language': 'Lingua', 'View': 'Vista',
+  'Plate': 'Piastra', 'Pick a source in the panel': 'Scegli una sorgente nel pannello', 'or drop a track here': 'o trascina qui un brano', 'Pick a source to start': 'Scegli una sorgente per iniziare',
+  'NOTE': 'NOTA', 'MODE': 'MODO', 'TIMBRE': 'TIMBRO', 'LEVEL': 'LIVELLO', 'Vibrating plate': 'Piastra che vibra', 'Live poster preview': 'Anteprima del poster dal vivo', 'Controls': 'Comandi',
+  'Source': 'Sorgente', 'Mic': 'Microfono', 'Track': 'Brano', 'Tone': 'Tono', 'Choose an audio file…': 'Scegli un file audio…', 'Play / Pause': 'Play / Pausa', 'Position': 'Posizione',
+  'Paste a YouTube link': 'Incolla un link di YouTube', 'YouTube link': 'Link di YouTube',
+  'YouTube doesn\'t let a page hear its sound, so Vybra listens through the microphone: play it on the speakers, not in headphones.': 'YouTube non fa sentire il suo audio a una pagina, quindi Vybra ascolta dal microfono: fallo suonare dalle casse, non in cuffia.',
+  'Transcribe speech into the title': 'Trascrivi la voce nel titolo', 'Frequency': 'Frequenza', 'Sensitivity': 'Sensibilità',
+  'Shape': 'Forma', 'Square': 'Quadrata', 'Round': 'Rotonda', 'Complexity': 'Complessità', 'Pattern inertia': 'Inerzia della figura', 'Freeze the pattern': 'Blocca la figura',
+  'Material': 'Materiale', 'Sand': 'Sabbia', 'Salt': 'Sale', 'Iron': 'Ferro', 'Iron filings': 'Limatura di ferro', 'Grains': 'Granelli', 'Grain count': 'Quantità di granelli',
+  'Plate colour': 'Colore della piastra', 'Grain colour': 'Colore dei granelli',
+  'Poster style': 'Stile poster', 'Style': 'Stile', 'Shapes the poster, its live preview and the video. The plate always shows the real sand.': 'Dà forma al poster, alla sua anteprima dal vivo e al video. La piastra mostra sempre la sabbia vera.',
+  'Colour map': 'Colori', 'Original': 'Originale', 'Fire': 'Fuoco', 'Static': 'Statico', 'Electric': 'Elettrico', 'Amber': 'Ambra', 'Night': 'Notte',
+  'Glow': 'Bagliore', 'Grain': 'Grana', 'Flow': 'Flusso', 'Smear': 'Sfumatura',
+  'Title': 'Titolo', 'Subtitle': 'Sottotitolo', 'Format': 'Formato', 'Track name or spoken phrase': 'Nome del brano o frase detta', 'Artist, place, dedication…': 'Artista, luogo, dedica…',
+  'Portrait · A3 (2480×3508)': 'Verticale · A3 (2480×3508)', 'Square (2400×2400)': 'Quadrato (2400×2400)', 'Landscape · 16:9 (3840×2160)': 'Orizzontale · 16:9 (3840×2160)',
+  'Swiss': 'Svizzero', 'Poem': 'Poesia', 'Frame': 'Cornice', 'Offset': 'Sfalsato', 'Column': 'Colonna', 'Spine': 'Dorso', 'Number': 'Numero', 'Window': 'Finestra', 'Split': 'Diviso',
+  'Ground': 'Base', 'Flush right': 'A destra', 'Twelve': 'Dodici', 'Strip': 'Striscia', 'Stack': 'Pila', 'Monograph': 'Monografia', 'Index': 'Indice', 'Centre': 'Centro', 'Caption': 'Didascalia', 'Block': 'Blocco',
+  'Record': 'Registra', 'Make poster': 'Crea poster', 'Scatter the sand and clear the figure (R key)': 'Sparge la sabbia e cancella la figura (tasto R)', 'Record the live poster with its sound': 'Registra il poster dal vivo con il suo audio',
+  'This browser has no WebGL2, so the plate cannot be drawn.': 'Questo browser non ha WebGL2: la piastra non si può disegnare.',
+  'Listening…': 'In ascolto…', 'Speak: your words become the title.': 'Parla: le tue parole diventano il titolo.', 'The words you said': 'Le parole che hai detto',
+  'The browser does not allow transcription.': 'Il browser non consente la trascrizione.', 'Transcription unavailable: it needs a connection.': 'Trascrizione non disponibile: serve una connessione.',
+  'Transcription stopped ({e}).': 'Trascrizione interrotta ({e}).', 'This browser cannot transcribe speech: use Chrome or Safari.': 'Questo browser non sa trascrivere la voce: usa Chrome o Safari.',
+  'Microphone access denied: allow it in the browser settings.': 'Accesso al microfono negato: consentilo nelle impostazioni del browser.', 'Audio error: {e}': 'Errore audio: {e}',
+  'This is not a YouTube link.': 'Questo non è un link di YouTube.', 'This is not an audio file.': 'Questo non è un file audio.',
+  'Plate cleared: the next figure starts from scratch.': 'Piastra pulita: la prossima figura parte da zero.',
+  'This browser cannot record video.': 'Questo browser non sa registrare video.', 'Video saved ({size}, {secs} s).': 'Video salvato ({size}, {secs} s).', 'Video not saved': 'Video non salvato',
+  'Composing the poster…': 'Composizione del poster…', 'Poster saved ({w}×{h}).': 'Poster salvato ({w}×{h}).', 'Poster not saved': 'Poster non salvato', 'Poster error: {e}': 'Errore del poster: {e}',
+  // the poster's own words
+  'Sound study': 'Studio sonoro', 'Chladni figure': 'Figura di Chladni', 'Chladni figure {m}': 'Figura di Chladni {m}', 'Mode {m}': 'Modo {m}', 'Timbre {t}': 'Timbro {t}', 'Duration {d}': 'Durata {d}',
+  'round': 'rotonda', 'square': 'quadrata', '{p} plate': 'piastra {p}', 'Note {n}': 'Nota {n}', 'Untitled': 'Senza titolo',
+  'The shape of this sound, drawn by {mat} on a {plate} plate vibrating at {hz}. Where the plate stands still, the grains come to rest.': '{Mat} su una piastra {plate} che vibra a {hz}: dove la piastra sta ferma, i granelli si posano. È la forma di questo suono.',
+};
+const tr = (s, v) => { let r = (LANG === 'it' && IT[s]) || s; if (v) r = r.replace(/\{(\w+)\}/g, (m, k) => v[k] ?? m); return r; };
+if (STAGE) $('langSeg').remove();
+else {
+  document.documentElement.lang = LANG;
+  for (const b of $('langSeg').children) { b.classList.toggle('on', b.dataset.v === LANG); b.setAttribute('aria-pressed', b.dataset.v === LANG); }
+  // shortcut: a sandbox without storage forgets the choice on reload; it falls back to the browser's language
+  $('langSeg').onclick = e => { const v = e.target.dataset.v; if (!v || v === LANG) return; try { localStorage.vybraLang = v; } catch { } location.reload(); };
+  // a phone held upright has no room in the header: there the switch is a row at the end of the Source card
+  const langRow = document.createElement('div'), phone = matchMedia('(max-width: 860px) and (orientation: portrait)'), viewSeg = $('viewSeg');
+  langRow.className = 'row'; langRow.innerHTML = '<div class="lbl"><span>Language</span></div>';
+  document.querySelector('.card .body').append(langRow);
+  const placeLang = () => { langRow.hidden = !phone.matches; phone.matches ? langRow.append($('langSeg')) : viewSeg.before($('langSeg')); };
+  placeLang(); phone.addEventListener('change', placeLang);
+  if (LANG === 'it') { // the markup's words, by exact match
+    const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    for (let n; (n = w.nextNode());) { const k = n.nodeValue.trim(); if (IT[k]) n.nodeValue = n.nodeValue.replace(k, IT[k]); }
+    for (const e of document.querySelectorAll('[title], [aria-label], [placeholder]')) for (const a of ['title', 'aria-label', 'placeholder']) { const v = e.getAttribute(a); if (v && IT[v]) e.setAttribute(a, IT[v]); }
+  }
+}
 
 /* ---------------- settings, persisted like x-raw */
 const MAT = {
@@ -700,7 +760,7 @@ function renderPlate() {
 }
 // draw at the canvas's real pixel size, so the grains are never resampled by the browser
 new ResizeObserver(() => { const s = Math.min(2048, Math.round(cv.clientWidth * devicePixelRatio)); if (s && s !== cv.width) { cv.width = cv.height = s; dirty = true; } }).observe(cv);
-if (!GPU) setTimeout(() => say('This browser has no WebGL2, so the plate cannot be drawn.', true));
+if (!GPU) setTimeout(() => say(tr('This browser has no WebGL2, so the plate cannot be drawn.'), true));
 
 /* ---------------- audio */
 let ac, analyser, td, fd, micStream, osc, audio, mediaNode, startedAt = 0;
@@ -732,16 +792,16 @@ function startRec() {
     const text = (heard + interim).trim();
     if (!text) return;
     S.title = $('title').value = text.charAt(0).toUpperCase() + text.slice(1); save();
-    $('heard').textContent = 'Listening…';
+    $('heard').textContent = tr('Listening…');
   };
   rec.onerror = e => {
     if (e.error === 'no-speech' || e.error === 'aborted') return;
-    $('heard').textContent = e.error === 'not-allowed' ? 'The browser does not allow transcription.' : e.error === 'network' ? 'Transcription unavailable: it needs a connection.' : 'Transcription stopped (' + e.error + ').';
+    $('heard').textContent = tr(e.error === 'not-allowed' ? 'The browser does not allow transcription.' : e.error === 'network' ? 'Transcription unavailable: it needs a connection.' : 'Transcription stopped ({e}).', { e: e.error });
     stopRec();
   };
   rec.onend = () => { if (rec) try { rec.start(); } catch { } }; // the browser stops after a pause: keep listening while the mic is on
   rec.start();
-  $('heard').textContent = 'Speak: your words become the title.';
+  $('heard').textContent = tr('Speak: your words become the title.');
 }
 function stopRec() { if (!rec) return; const r = rec; rec = null; r.onend = null; r.stop(); }
 
@@ -766,30 +826,30 @@ async function setSource(v) {
       const node = ac.createMediaStreamSource(st); node.connect(analyser); // not to speakers: no feedback
       micStream = { getTracks: () => st.getTracks(), disconnect: () => node.disconnect() };
       if (v === 'yt') { if (S.yt) playYT(S.yt); else $('ytUrl').focus(); }
-      else { if (!S.title) $('title').placeholder = 'The words you said'; if (S.transcribe) startRec(); }
+      else { if (!S.title) $('title').placeholder = tr('The words you said'); if (S.transcribe) startRec(); }
     } else if (v === 'tone') {
       osc = ac.createOscillator(); osc.frequency.value = toneHz();
       const g = ac.createGain(); g.gain.value = .12; osc.connect(g); g.connect(analyser); g.connect(ac.destination); osc.start();
     } else if (v === 'file') { if (audio?.src) audio.play(); else $('file').click(); }
-    pill(v === 'file' && !audio?.src ? 'READY' : 'LIVE', 'live');
-  } catch (e) { pill('ERR', 'err'); say(e.name === 'NotAllowedError' ? 'Microphone access denied: allow it in the browser settings.' : 'Audio error: ' + e.message, true); }
+    pill(v === 'file' && !audio?.src ? tr('READY') : 'LIVE', 'live');
+  } catch (e) { pill('ERR', 'err'); say(tr(e.name === 'NotAllowedError' ? 'Microphone access denied: allow it in the browser settings.' : 'Audio error: {e}', { e: e.message }), true); }
   $('hint').hidden = true;
 }
 // a YouTube link: watch?v=, youtu.be/, shorts/, embed/ or live/
 const ytId = u => (u.match(/(?:youtu\.be\/|[?&]v=|\/(?:shorts|embed|live)\/)([\w-]{11})/) || [])[1];
 function playYT(url) {
-  const id = ytId(url); if (!id) return say('This is not a YouTube link.', true);
+  const id = ytId(url); if (!id) return say(tr('This is not a YouTube link.'), true);
   S.yt = url; save();
   const f = document.createElement('iframe');
   f.src = `https://www.youtube-nocookie.com/embed/${id}?autoplay=1&playsinline=1`; f.allow = 'autoplay; encrypted-media; fullscreen'; f.title = 'YouTube player';
   f.style.cssText = 'width:100%;height:100%;border:0;display:block';
   $('ytFrame').replaceChildren(f); $('ytFrame').hidden = false;
   ytTitle = ''; fetch(`https://www.youtube.com/oembed?format=json&url=${encodeURIComponent('https://www.youtube.com/watch?v=' + id)}`)
-    .then(r => r.json()).then(j => { ytTitle = (j.title || '').replace(/\s*[([][^)\]]*[)\]]/g, '').trim(); /* drop (Official Video), [4K]… */ $('title').placeholder = ytTitle || 'Track name or spoken phrase'; }).catch(() => { });
+    .then(r => r.json()).then(j => { ytTitle = (j.title || '').replace(/\s*[([][^)\]]*[)\]]/g, '').trim(); /* drop (Official Video), [4K]… */ $('title').placeholder = ytTitle || tr('Track name or spoken phrase'); }).catch(() => { });
 }
 let ytTitle = '';
 function loadFile(f) {
-  if (!f || !f.type.startsWith('audio')) return say('This is not an audio file.', true);
+  if (!f || !f.type.startsWith('audio')) return say(tr('This is not an audio file.'), true);
   ensureCtx();
   if (!audio) {
     audio = new Audio(); audio.crossOrigin = 'anonymous';
@@ -925,7 +985,7 @@ function frame() {
 
 /* ---------------- poster */
 // typed or spoken title, else the track's name, else the note that drew the figure (the field's placeholder is only a hint)
-const posterTitle = () => (S.title.trim() || (S.src === 'file' && S.fileName) || (S.src === 'yt' && ytTitle) || (note >= 0 ? 'Note ' + noteName() : 'Untitled'));
+const posterTitle = () => (S.title.trim() || (S.src === 'file' && S.fileName) || (S.src === 'yt' && ytTitle) || (note >= 0 ? tr('Note {n}', { n: noteName() }) : tr('Untitled')));
 const dur = () => { const t = S.src === 'file' && audio ? audio.currentTime : ac ? ac.currentTime - startedAt : 0; return `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`; };
 // Poster presets on a Müller-Brockmann modular grid. Every element sits on a block of fields: [kind, col, row, cols, rows, flags]
 // flags: b = stands on the block's bottom line, r = aligned right, v = runs upwards along the block. img: [col, row, cols, rows, bleed edges 'tlrb'] or 'full'.
@@ -987,14 +1047,14 @@ function composePoster(c, k = 1, ds = 2048) { // draws the poster into canvas c 
 
   const title = posterTitle().replace(/\s+/g, ' ');
   const long = title.split(' ').length > 5, hasText = pre.els.some(e => e[0] === 'text');
-  const hz = $('rHz').textContent, mode = (curMode || '—').replace(':', '/'), mat = MAT[S.mat].name, plate = S.shape === 'circle' ? 'round' : 'square';
+  const hz = $('rHz').textContent, mode = (curMode || '—').replace(':', '/'), mat = tr(MAT[S.mat].name), plate = tr(S.shape === 'circle' ? 'round' : 'square');
   const now = new Date(), date = now.toLocaleDateString('en-GB').replace(/\//g, '.'), time = now.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
-  const about = `The shape of this sound, drawn by ${mat.toLowerCase()} on a ${plate} plate vibrating at ${hz}. Where the plate stands still, the grains come to rest.`;
+  const about = tr('The shape of this sound, drawn by {mat} on a {plate} plate vibrating at {hz}. Where the plate stands still, the grains come to rest.', { mat: mat.toLowerCase(), Mat: mat, plate, hz });
   const info = {
-    brand: ['Vybra', S.subt || 'Sound study'], about: [about], figure: ['Chladni figure', `Mode ${mode}`],
-    data: [`${hz} · ${noteName()}`, `Timbre ${$('rTim').textContent}`, `Duration ${dur()}`], date: [date, time], credits: [mat, `${plate} plate`],
+    brand: ['Vybra', S.subt || tr('Sound study')], about: [about], figure: [tr('Chladni figure'), tr('Mode {m}', { m: mode })],
+    data: [`${hz} · ${noteName()}`, tr('Timbre {t}', { t: $('rTim').textContent }), tr('Duration {d}', { d: dur() })], date: [date, time], credits: [mat, tr('{p} plate', { p: plate })],
   };
-  const big = { title: (long && hasText ? `Chladni figure ${mode}` : title).toUpperCase(), num: mode, hz: hz.toUpperCase() };
+  const big = { title: (long && hasText ? tr('Chladni figure {m}', { m: mode }) : title).toUpperCase(), num: mode, hz: hz.toUpperCase() };
 
   // text over the image gets a soft shade of the paper colour behind it (a blurred shadow, drawn everywhere)
   const shadeBehind = (x, y, w, h, a) => {
@@ -1025,11 +1085,11 @@ function composePoster(c, k = 1, ds = 2048) { // draws the poster into canvas c 
   return title;
 }
 async function makePoster() {
-  $('poster').disabled = true; say('Composing the poster…');
+  $('poster').disabled = true; say(tr('Composing the poster…'));
   await Promise.all(['500', '600', '700'].map(w => document.fonts.load(`${w} 64px "Familjen Grotesk"`)));
   const c = document.createElement('canvas'), title = composePoster(c), PW = c.width, PH = c.height;
   c.toBlob(b => saveFile(b, `vybra-${slug(title)}.png`)
-    .then(() => say(`Poster saved (${PW}×${PH}).`), e => say('Poster not saved' + (e?.code === 'declined' ? '.' : ': ' + (e?.message || e)), e?.code !== 'declined'))
+    .then(() => say(tr('Poster saved ({w}×{h}).', { w: PW, h: PH })), e => say(tr('Poster not saved') + (e?.code === 'declined' ? '.' : ': ' + (e?.message || e)), e?.code !== 'declined'))
     .finally(() => $('poster').disabled = false), 'image/png');
 }
 
@@ -1065,14 +1125,14 @@ if (matchMedia('(pointer: coarse)').matches) for (const el of document.querySele
   row.addEventListener('pointerup', e => { if (x0 !== null && !live && Math.hypot(e.clientX - x0, e.clientY - y0) < 8) set(e); x0 = null; });
   row.addEventListener('pointercancel', () => x0 = null);
 }
-if (matchMedia('(pointer: coarse)').matches) $('hint').textContent = 'Pick a source to start';
+if (matchMedia('(pointer: coarse)').matches) $('hint').textContent = tr('Pick a source to start');
 // the poster preview opens full screen; a tap or Escape closes it
 pv.onclick = () => pv.classList.toggle('full');
 $('ytUrl').value = S.yt || '';
 $('ytUrl').onchange = e => { if (S.src === 'yt') playYT(e.target.value.trim()); else { S.yt = e.target.value.trim(); setSource('yt'); } };
 // phone tabs: one card at a time (the CSS hides the rest only on small screens)
 const cards = [...document.querySelectorAll('aside details.card')], tabs = $('tabs');
-tabs.innerHTML = cards.map((c, i) => `<button data-i="${i}" role="tab">${c.querySelector('summary').textContent.replace('Poster style', 'Style')}</button>`).join('');
+tabs.innerHTML = cards.map((c, i) => `<button data-i="${i}" role="tab">${c.querySelector('summary').textContent.replace(tr('Poster style'), tr('Style'))}</button>`).join('');
 const showTab = i => { S.tab = i; save(); cards.forEach((c, k) => c.classList.toggle('cur', k === i)); cards[i].open = true; [...tabs.children].forEach((b, k) => { b.classList.toggle('on', k === i); b.setAttribute('aria-selected', k === i); }); };
 tabs.onclick = e => { const i = e.target.dataset?.i; if (i == null) return; showTab(+i); if (!recorder) setView(+i >= 3 ? 'poster' : 'plate'); }; // style and poster tabs show the poster they shape
 showTab(Math.min(S.tab || 0, cards.length - 1));
@@ -1087,10 +1147,10 @@ function mapSync() {
     b.style.background = `linear-gradient(90deg, ${st.join(', ')})`;
     b.classList.toggle('on', b.dataset.v === S.map); b.setAttribute('aria-pressed', b.dataset.v === S.map);
   }
-  $('mapV').textContent = MAPS[S.map].name;
+  $('mapV').textContent = tr(MAPS[S.map].name);
   $('colorsRow').hidden = S.map !== 'originale'; // material colours only matter for the original map
 }
-$('mapSeg').innerHTML = Object.entries(MAPS).map(([k, v]) => `<button data-v="${k}" aria-label="${v.name}" title="${v.name}"></button>`).join('');
+$('mapSeg').innerHTML = Object.entries(MAPS).map(([k, v]) => `<button data-v="${k}" aria-label="${tr(v.name)}" title="${tr(v.name)}"></button>`).join('');
 $('mapSeg').onclick = e => { const v = e.target.dataset?.v; if (!v) return; S.map = v; mapSync(); showPoster(); dirty = true; save(); };
 mapSync();
 $('cPlate').oninput = e => { S.plate = e.target.value; dirty = true; mapSync(); save(); };
@@ -1098,13 +1158,13 @@ $('cGrain').oninput = e => { S.grain = e.target.value; dirty = true; mapSync(); 
 $('freeze').onchange = e => frozen = e.target.checked;
 $('transcribe').checked = !!S.transcribe && !!SR;
 $('transcribe').disabled = !SR;
-if (!SR) $('heard').textContent = 'This browser cannot transcribe speech: use Chrome or Safari.';
+if (!SR) $('heard').textContent = tr('This browser cannot transcribe speech: use Chrome or Safari.');
 $('transcribe').onchange = e => { S.transcribe = e.target.checked; save(); if (S.transcribe && S.src === 'mic') startRec(); else { stopRec(); $('heard').textContent = ''; } };
 for (const k of ['title', 'subt']) { $(k).value = S[k]; $(k).oninput = e => { S[k] = e.target.value; dirty = true; save(); }; }
 if (!(S.fmt in FMT)) S.fmt = 'a';
 $('fmt').value = S.fmt; $('fmt').onchange = e => { S.fmt = e.target.value; dirty = true; save(); };
 // a preset sets the grid composition and a matching look; the style sliders stay free to change afterwards
-$('preset').innerHTML = PRESETS.map((p, i) => `<option value="${i}">${String(i + 1).padStart(2, '0')} · ${p.name}</option>`).join('');
+$('preset').innerHTML = PRESETS.map((p, i) => `<option value="${i}">${String(i + 1).padStart(2, '0')} · ${tr(p.name)}</option>`).join('');
 $('preset').value = S.preset in PRESETS ? S.preset : 0;
 $('viewSeg').onclick = e => { const v = e.target.dataset?.v; if (v) setView(v); };
 $('preset').onchange = e => {
@@ -1118,7 +1178,7 @@ $('play').onclick = () => audio && (audio.paused ? (ac.resume(), audio.play()) :
 $('seek').oninput = e => { if (audio?.duration) audio.currentTime = e.target.value / 1000 * audio.duration; setR(e.target, e.target.value); };
 function resetPlate() {
   W.fill(0); builtW = null; U.fill(0); A.fill(0); fieldDirty = true; curMode = ''; peakHz = 0; mix = 0; flat = 0; kick = 0; note = cand = -1;
-  $('rHz').textContent = '—'; scatter(); say('Plate cleared: the next figure starts from scratch.');
+  $('rHz').textContent = '—'; scatter(); say(tr('Plate cleared: the next figure starts from scratch.'));
 }
 $('reset').onclick = resetPlate;
 // video: the live poster at half print size (1080 px wide for social formats), with the sound that drives it
@@ -1129,7 +1189,7 @@ function setView(v) {
   for (const b of $('viewSeg').children) b.classList.toggle('on', b.dataset.v === v);
 }
 function startRecording() {
-  if (!window.MediaRecorder || !pv.captureStream) return say('This browser cannot record video.', true);
+  if (!window.MediaRecorder || !pv.captureStream) return say(tr('This browser cannot record video.'), true);
   const type = ['video/mp4;codecs=avc1.640028,mp4a.40.2', 'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm'].find(t => MediaRecorder.isTypeSupported(t));
   setView('poster'); composePoster(pv, .5, 1024);
   const stream = pv.captureStream(30);
@@ -1140,9 +1200,9 @@ function startRecording() {
   recorder.onstop = () => {
     const blob = new Blob(chunks, { type: recorder.mimeType }), secs = Math.round((Date.now() - t0) / 1000), size = `${pv.width}×${pv.height}`;
     saveFile(blob, `vybra-${slug(title)}.${blob.type.includes('mp4') ? 'mp4' : 'webm'}`)
-      .then(() => say(`Video saved (${size}, ${secs} s).`), e => say('Video not saved' + (e?.code === 'declined' ? '.' : ': ' + (e?.message || e)), e?.code !== 'declined'));
+      .then(() => say(tr('Video saved ({size}, {secs} s).', { size, secs })), e => say(tr('Video not saved') + (e?.code === 'declined' ? '.' : ': ' + (e?.message || e)), e?.code !== 'declined'));
     if (ac) try { analyser.disconnect(recDest); } catch { }
-    recorder = null; $('fmt').disabled = $('viewSeg').inert = false; $('recBtn').classList.remove('on'); $('recBtn').textContent = 'Record';
+    recorder = null; $('fmt').disabled = $('viewSeg').inert = false; $('recBtn').classList.remove('on'); $('recBtn').textContent = tr('Record');
     dirty = true;
   };
   recorder.start(1000);
@@ -1151,7 +1211,7 @@ function startRecording() {
   tick(); clearInterval(recTimer); recTimer = setInterval(() => recorder ? tick() : clearInterval(recTimer), 500);
 }
 $('recBtn').onclick = () => recorder ? recorder.stop() : startRecording();
-$('poster').onclick = () => makePoster().catch(e => { $('poster').disabled = false; say('Poster error: ' + e.message, true); });
+$('poster').onclick = () => makePoster().catch(e => { $('poster').disabled = false; say(tr('Poster error: {e}', { e: e.message }), true); });
 const st = $('stage'), fr = $('frame');
 st.addEventListener('dragover', e => { e.preventDefault(); fr.classList.add('drag'); });
 st.addEventListener('dragleave', () => fr.classList.remove('drag'));
