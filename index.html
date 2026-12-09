@@ -366,6 +366,8 @@ body, aside { overscroll-behavior: contain; }
 <script>
 'use strict';
 const $ = id => document.getElementById(id);
+// the Mac app's link speaks Italian to Italian browsers; its page picks the same language
+if (/^it\b/i.test(navigator.language)) $('getStage').textContent = 'Vybra Stage per Mac: dal vivo sui ledwall ↗';
 
 /* ---------------- settings, persisted like x-raw */
 const MAT = {
