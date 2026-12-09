@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Vybra Stage for Mac</title>
+<meta name="description" content="Vybra Stage: Chladni figures from the DJ's mix, live on LED walls. Free for Mac with Apple silicon.">
+<style>
+@font-face { font-family: "Familjen Grotesk"; src: url(../fonts/FamiljenGrotesk-Variable.ttf) format("truetype"); font-weight: 400 700; font-display: swap; }
+:root {
+  --c-bg: #060607; --c-muted: #74747c; --c-sec: #a6a6ae; --c-primary: #e8e8eb;
+  --chrome: linear-gradient(180deg, #fff 0%, #d5d8dc 34%, #7c8189 50%, #5d6168 53%, #b4b8be 72%, #f1f2f3 100%);
+  --rilievo: linear-gradient(180deg, #3a3b40 0%, #26272b 48%, #1c1d20 100%);
+  --rilievo-ombra: inset 0 1px 0 #ffffff24, inset 0 -1px 0 #0006, 0 0 0 1px #070708, 0 2px 4px #0000008c;
+  --incasso: linear-gradient(180deg, #0a0a0c, #121215);
+  --incasso-ombra: inset 0 2px 4px #000000d9, inset 0 0 0 1px #0009, 0 1px 0 #ffffff0f;
+  --spazzola: repeating-linear-gradient(0deg, #ffffff03 0 1px, transparent 1px 3px);
+  color-scheme: dark;
+}
+* { box-sizing: border-box; margin: 0; }
+body { background: var(--c-bg); color: var(--c-primary); font: 16px/1.5 "Familjen Grotesk", -apple-system, Helvetica, Arial, sans-serif; -webkit-font-smoothing: antialiased; }
+a { color: #fff; }
+:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+main { max-width: 760px; margin: 0 auto; padding: 48px 24px 64px; }
+.top { display: flex; align-items: center; gap: 12px; margin-bottom: 56px; font-size: 14px; color: var(--c-sec); }
+.top a { color: var(--c-sec); text-decoration: none; margin-left: auto; } .top a:hover { color: #fff; }
+.logo { width: 40px; height: 40px; flex: none; border-radius: 12px; display: grid; place-items: center; color: #0a0a0b; background: var(--chrome); box-shadow: inset 0 0 0 1px #ffffff8c, 0 8px 18px -8px #000; }
+h1 { font-size: clamp(56px, 12vw, 104px); line-height: .78; letter-spacing: -.05em; font-weight: 700; text-transform: uppercase; color: #fff; }
+.lead { font-size: 20px; line-height: 1.35; letter-spacing: -.01em; color: var(--c-sec); max-width: 34em; margin: 28px 0 36px; }
+.btn { display: inline-flex; align-items: center; gap: 10px; height: 56px; padding: 0 28px; border-radius: 99px; border: 0; cursor: pointer;
+  font: 600 18px/1 "Familjen Grotesk", sans-serif; letter-spacing: -.01em; color: #0a0a0b; text-decoration: none; background: var(--chrome);
+  box-shadow: inset 0 0 0 1px #ffffff8c, 0 12px 28px -12px #000; }
+.btn:active { transform: translateY(1px); }
+.meta { font-size: 14px; color: var(--c-muted); margin-top: 12px; }
+.note { margin-top: 16px; font-size: 15px; color: #ff9e7a; }
+.note[hidden] { display: none; }
+h2 { font-size: 13px; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; color: var(--c-sec); margin-bottom: 16px; }
+.card { margin-top: 48px; padding: 24px; border-radius: 20px; background: var(--spazzola), var(--rilievo); box-shadow: var(--rilievo-ombra), 0 24px 50px -30px #000; }
+.card p { color: var(--c-sec); font-size: 15px; }
+.cmd { display: flex; align-items: center; gap: 8px; margin: 14px 0; padding: 6px 6px 6px 16px; border-radius: 14px; background: var(--incasso); box-shadow: var(--incasso-ombra); }
+.cmd code { flex: 1; min-width: 0; overflow-x: auto; white-space: nowrap; font: 14px/1.4 ui-monospace, Menlo, monospace; color: #fff; padding: 10px 0; }
+.copy { flex: none; height: 40px; padding: 0 16px; border-radius: 10px; border: 0; cursor: pointer; font: 600 14px/1 "Familjen Grotesk", sans-serif; color: #fff; background: var(--rilievo); box-shadow: var(--rilievo-ombra); }
+ol { padding-left: 1.3em; color: var(--c-sec); font-size: 15px; } li { margin-top: 8px; } li b { color: #fff; font-weight: 600; }
+.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 24px; margin-top: 48px; }
+.grid b { display: block; color: #fff; font-weight: 600; letter-spacing: -.01em; margin-bottom: 4px; }
+.grid span { color: var(--c-sec); font-size: 15px; }
+footer { margin-top: 56px; font-size: 14px; color: var(--c-muted); } footer a { color: var(--c-sec); }
+</style></head>
+<body>
+<main>
+  <div class="top">
+    <div class="logo" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M2 12c2.5-6 4.5-6 7 0s4.5 6 7 0 4.5-6 6 0"/></svg></div>
+    Vybra Stage
+    <a href="../">Vybra in the browser →</a>
+  </div>
+
+  <h1>Vybra<br>Stage</h1>
+  <p class="lead">Chladni figures from the DJ's mix, live on the LED wall. It listens to the mixer, follows the notes and the kick, and lands its changes on the beat with Ableton Link. Output to a second display or to Resolume, MadMapper and VDMX over Syphon.</p>
+
+  <a class="btn" id="dl" href="https://github.com/stearde/vybra-stage/releases/latest/download/Vybra-Stage-mac-arm64.dmg">
+    <svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v12M6 11l6 6 6-6M5 20h14"/></svg>
+    Download for Mac</a>
+  <div class="meta">Free · Mac with Apple silicon (M1 or later) · <span id="ver">latest version</span></div>
+  <div class="note" id="notMac" hidden>Vybra Stage is a Mac app: open this page on your Mac to install it.</div>
+
+  <section class="card">
+    <h2>Easiest: one line in Terminal</h2>
+    <p>No warnings from macOS. Open <b>Terminal</b> (Applications › Utilities), paste this line and press Return. It installs Vybra Stage in Applications and opens it. Run it again any time to update.</p>
+    <div class="cmd"><code id="line">curl -fsSL https://raw.githubusercontent.com/stearde/vybra-stage/main/scripts/install.sh | bash</code><button class="copy" id="copy">Copy</button></div>
+  </section>
+
+  <section class="card">
+    <h2>Or with the download above</h2>
+    <ol>
+      <li>Open the downloaded <b>Vybra-Stage-mac-arm64.dmg</b> and drag Vybra Stage onto <b>Applications</b>.</li>
+      <li>The app is not notarized by Apple, so the first time macOS refuses to open it. Right-click it in Applications › <b>Open</b> › <b>Open</b>.</li>
+      <li>If there is no Open button: go to System Settings › Privacy &amp; Security, scroll down and press <b>Open Anyway</b>. From then on it opens normally.</li>
+    </ol>
+  </section>
+
+  <div class="grid">
+    <div><b>First launch</b><span>Pick English or Italian, allow the microphone (it hears the mixer through it) and the local network (for Link). A short tour shows the controls.</span></div>
+    <div><b>Visuals</b><span>Sand, particles, nebula, 3D models, mosaic and video, with presets on keys 1–8 and visuals on ⌘1–6.</span></div>
+    <div><b>On the wall</b><span>⌘E opens the output on the LED processor's display; plug it in mid-set and the picture moves there.</span></div>
+  </div>
+
+  <footer><a href="https://github.com/stearde/vybra-stage">Source, all versions and the zip</a> · <a href="https://github.com/stearde/vybra-stage/releases">Release notes</a></footer>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+$('copy').onclick = async () => {
+  try { await navigator.clipboard.writeText($('line').textContent); $('copy').textContent = 'Copied'; }
+  catch { getSelection().selectAllChildren($('line')); $('copy').textContent = 'Press ⌘C'; }
+  setTimeout(() => $('copy').textContent = 'Copy', 2000);
+};
+// phones and PCs: say it is a Mac app (iPads report "Macintosh" but have touch)
+if (!/Macintosh/.test(navigator.userAgent) || navigator.maxTouchPoints > 1) $('notMac').hidden = false;
+fetch('https://api.github.com/repos/stearde/vybra-stage/releases/latest').then(r => r.ok && r.json())
+  .then(j => { if (j && j.tag_name) $('ver').textContent = 'version ' + j.tag_name.replace(/^v/, ''); }).catch(() => {});
+</script>
+</body></html>

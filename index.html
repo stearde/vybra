@@ -40,6 +40,8 @@ header { display: flex; align-items: center; gap: 12px; grid-column: 1 / -1; }
   background: var(--chrome); box-shadow: inset 0 0 0 1px #ffffff8c, 0 8px 18px -8px #000; }
 h1 { font: 600 20px/1 "Familjen Grotesk", sans-serif; letter-spacing: -.03em; color: #fff; display: flex; align-items: center; gap: 8px; }
 .sub { color: var(--c-muted); font-size: 12px; margin-top: 4px; }
+#getStage { color: var(--c-sec); margin-left: 6px; text-decoration: none; border-bottom: 1px solid #ffffff2e; }
+@media (hover: hover) { #getStage:hover { color: #fff; } }
 #pill { font: 500 11px/1 "Familjen Grotesk", sans-serif; letter-spacing: .1em; color: var(--c-sec); padding: 5px 8px 4px 18px; border-radius: 99px;
   position: relative; background: var(--incasso); box-shadow: var(--incasso-ombra); }
 #pill::before { content: ""; position: absolute; left: 7px; top: 50%; width: 6px; height: 6px; margin-top: -3px; border-radius: 50%; background: var(--c-muted); }
@@ -215,7 +217,7 @@ body, aside { overscroll-behavior: contain; }
       <div class="logo" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M2 12c2.5-6 4.5-6 7 0s4.5 6 7 0 4.5-6 6 0"/></svg></div>
       <div>
         <h1>Vybra <span id="pill">READY</span></h1>
-        <div class="sub">Sound shakes the plate; the sand comes to rest where the plate stands still.</div>
+        <div class="sub">Sound shakes the plate; the sand comes to rest where the plate stands still. <a id="getStage" href="https://stearde.github.io/vybra/stage/" target="_blank" rel="noopener">Vybra Stage for Mac: live on LED walls ↗</a></div>
       </div>
       <div class="seg" id="viewSeg" role="group" aria-label="View"><button data-v="plate" class="on">Plate</button><button data-v="poster">Poster</button></div>
     </header>
