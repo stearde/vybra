@@ -3,3 +3,4 @@
 # design reference material (third-party installer, 100+ MB): not part of the app
 Reference/
 site/
+.wrangler/
